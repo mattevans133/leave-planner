@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Opening TrueCoach</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:17px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;background:light-dark(#f2f2f7,#000);color:light-dark(#1c1c1e,#f2f2f7);text-align:center;padding:24px}
+a{display:inline-block;margin-top:14px;padding:12px 22px;border-radius:12px;background:#0a84ff;color:#fff;text-decoration:none;font-weight:600}
+p{margin:6px 0;color:light-dark(#6e6e73,#a1a1a6);font-size:15px}
+</style>
+</head>
+<body>
+<main>
+  <h1 style="font-size:22px;margin:0">Opening TrueCoach…</h1>
+  <p>If nothing happens, tap the button.</p>
+  <a href="truecoach://">Open TrueCoach</a>
+  <p>You can close this tab.</p>
+</main>
+<script>
+// Hands over to the TrueCoach app, then tries to close this tab (Safari only allows that for some tabs).
+location.href="truecoach://";
+setTimeout(function(){try{window.close();}catch(e){}},1500);
+</script>
+</body>
+</html>
