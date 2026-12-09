@@ -85,6 +85,9 @@ svg{display:block;flex:none}
 .lt{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:6px 4px 12px}
 .lt h1{margin:0;font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-.022em}
 .status{font-size:12px;color:var(--ink2);padding-bottom:5px;text-align:right}
+.lt .lr{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.dash{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--accent,#0a84ff);text-decoration:none;padding:4px 0}
+.dash:hover{text-decoration:underline}
 .status.dirty{color:var(--orange-ink)}
 .back{display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:var(--accent);font-size:17px;padding:4px 4px 4px 0;margin:0 0 2px -4px}
 /* sections, cards, rows */
@@ -856,6 +859,7 @@ var IC={
 };
 IC.rota=IC.week;IC.plan=IC.year;IC.sun=IC.leave;
 var qwAll=false,brAll=false;
+var DASH_URL="https://claude.ai/artifact/DLGmJPaK1PH1XGLCpXUnFB";
 var TABS=[["week","Week"],["month","Month"],["year","Year"],["leave","Leave"],["setup","Setup"]];
 
 function chip(t,label){return "<span class='chip "+t+"'>"+label+"</span>";}
@@ -887,7 +891,7 @@ function render(){
     body=renderSetup(pages,cur,wide);
   }
   app.innerHTML="<nav class='tabbar' aria-label='Sections'>"+TABS.map(function(t){return "<button data-act='tab' data-v='"+t[0]+"' class='"+(view===t[0]?"on":"")+"'"+(view===t[0]?" aria-current='page'":"")+">"+svg(IC[t[0]])+"<span>"+t[1]+"</span></button>";}).join("")+"</nav>"+
-    "<main class='page'>"+pre+"<header class='lt'><h1>"+esc(title)+"</h1><span class='status"+(dirty?" dirty":"")+"' id='savetxt'>"+esc(saveLabel())+"</span></header>"+body+"</main>";
+    "<main class='page'>"+pre+"<header class='lt'><h1>"+esc(title)+"</h1><div class='lr'><a class='dash' href='"+DASH_URL+"' target='_blank' rel='noopener'>Work Dashboard ↗</a><span class='status"+(dirty?" dirty":"")+"' id='savetxt'>"+esc(saveLabel())+"</span></div></header>"+body+"</main>";
 }
 
 // ---------- chips for a day ----------
@@ -1306,6 +1310,20 @@ app.addEventListener("touchend",function(e){
 },{passive:true});
 if(mqWide.addEventListener)mqWide.addEventListener("change",function(){if(view==="setup")render();});
 
+// ---------- deep links: #day=YYYY-MM-DD opens that day (used by the Work Dashboard) ----------
+var bootPull=null;
+function deepLink(){
+  var m=/^#(?:day=)?(\d{4}-\d{2}-\d{2})$/.exec(location.hash||"");if(!m)return;
+  var k=m[1],d=P(k);if(isNaN(d.getTime()))return;
+  try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+  Promise.resolve(bootPull).then(function(){
+    if(dlgDate)closeDay();
+    view="week";weekOff=Math.round((monday(d)-monday(today()))/6048e5);
+    render();openDay(k);
+  });
+}
+window.addEventListener("hashchange",deepLink);
+
 // ---------- boot ----------
 migrate();
 try{var ui=JSON.parse(sessionStorage.getItem("lp-ui")||"null");if(ui){view=ui.view||view;weekOff=ui.weekOff||0;fortnight=!!ui.fortnight;monthOff=ui.monthOff||0;monthMode=ui.monthMode||"grid";setupPage=ui.setupPage||null;sessionStorage.removeItem("lp-ui");setTimeout(function(){window.scrollTo(0,ui.y||0);},30);}}catch(e){}
@@ -1314,12 +1332,13 @@ window.addEventListener("beforeunload",function(){if(dirty&&art)save();});
 function enableLS(){
   lsMode=true;
   try{var x=localStorage.getItem("leave-planner-state");if(x){var o=JSON.parse(x);if(o&&o.leave){S=o;migrate();resetCaches();}}}catch(e){}
-  if(gh.token&&gh.gist){syncText="Syncing…";syncPull().then(function(){if(!dlgDate)render();});}
+  if(gh.token&&gh.gist){syncText="Syncing…";bootPull=syncPull().then(function(){if(!dlgDate)render();}).catch(function(){});}
 }
 document.addEventListener("visibilitychange",function(){if(lsMode&&document.visibilityState==="visible"&&gh.token&&gh.gist)syncPull().then(function(c){if(c&&!dlgDate)render();else setSaveText(saveLabel());});});
 if(window.claude&&typeof window.claude.use==="function"){
   window.claude.use("artifact").then(function(a){if(a)art=a;else enableLS();render();}).catch(function(){enableLS();render();});
 }else{enableLS();render();}
+deepLink();
 // offline support for the home-screen web app
 if(/github\.io$/.test(location.hostname)&&"serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js");}catch(e){}}
 })();
