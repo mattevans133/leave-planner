@@ -151,12 +151,13 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--fill
 .chip.blk{background:var(--indigo-tint);color:var(--indigo-ink)}
 .chip.oc{background:var(--oc);color:var(--on-oc)}
 .tg{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 4px;border-radius:6px;font-size:11px;font-weight:700;color:var(--on-tag);flex:none}
-.tg.motion{background:var(--purple-ink)}.tg.home{background:var(--teal-ink)}.tg.dl{background:var(--indigo-ink)}.tg.other{background:var(--gray-ink)}
+.tg.motion{background:var(--purple-ink)}.tg.home{background:var(--teal-ink)}.tg.ssp{background:var(--blue-ink)}.tg.sam{background:var(--green-ink)}.tg.dl{background:var(--indigo-ink)}.tg.other{background:var(--gray-ink)}
 .wo{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:26px;padding:0 9px 0 3px;border-radius:8px;font-size:13px}
 .wo .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wo.motion{background:var(--purple-tint)}.wo.home{background:var(--teal-tint)}.wo.dl{background:var(--indigo-tint)}.wo.other{background:var(--gray-tint)}
+.wo.motion{background:var(--purple-tint)}.wo.home{background:var(--teal-tint)}.wo.ssp{background:var(--blue-tint)}.wo.sam{background:var(--green-tint)}.wo.dl{background:var(--indigo-tint)}.wo.other{background:var(--gray-tint)}
 .wo.mini{height:22px;padding:0 8px 0 2px;font-weight:600}
 .wo.mini .tg{height:18px;min-width:20px;font-size:10px}
+.addrow .opt{border:1px dashed var(--green);font-size:14px;white-space:nowrap;padding:0 10px}
 .sugg{display:inline-block;height:24px;line-height:22px;padding:0 9px;border-radius:7px;border:1px dashed var(--green);color:var(--green-ink);font-size:13px;font-weight:500}
 .add{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--fill);color:var(--blue-ink)}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--fill);margin-right:6px;white-space:nowrap}
@@ -351,8 +352,8 @@ var FULLMON=["January","February","March","April","May","June","July","August","
 var PREF={0:1,3:1,4:1};
 var TYPE_NAME={C:"Clinical",R:"Research",O:"Free",F:"Fixed",E:"None",L:"Leave",H:"Bank holiday",T:"Other leave"};
 var CYCLE=["C","R","O","F","E"];
-var WT={motion:{n:"Motion",long:"Motion (CrossFit)",t:"M"},home:{n:"Home Gym",long:"Home Gym (Shift)",t:"H"},dl:{n:"David Lloyd",long:"David Lloyd",t:"DL"},other:{n:"Other",long:"Other",t:"O"}};
-var WTK=["motion","home","dl","other"];
+var WT={motion:{n:"Motion",long:"Motion (CrossFit)",t:"M"},home:{n:"Home Gym",long:"Home Gym (Shift)",t:"H"},ssp:{n:"Sports Park",long:"Surrey Sports Park",t:"SP"},sam:{n:"Sam’s optional",long:"Sam’s optional (Shift)",t:"S"},dl:{n:"David Lloyd",long:"David Lloyd",t:"DL"},other:{n:"Other",long:"Other",t:"O"}};
+var WTK=["motion","home","ssp","sam","dl","other"];
 var WHEN={"":"Any time",pre:"Pre-work",am:"Morning",lunch:"Lunch",pm:"Afternoon",eve:"Evening"};
 var WHENK=["","pre","am","lunch","pm","eve"];
 var BH={"2026-12-25":"Christmas Day","2026-12-28":"Boxing Day (substitute)","2027-01-01":"New Year's Day","2027-03-26":"Good Friday","2027-03-29":"Easter Monday","2027-05-03":"Early May bank holiday","2027-05-31":"Spring bank holiday","2027-08-30":"Summer bank holiday","2027-12-27":"Christmas Day (substitute)","2027-12-28":"Boxing Day (substitute)","2028-01-03":"New Year's Day (substitute)","2028-04-14":"Good Friday","2028-04-17":"Easter Monday","2028-05-01":"Early May bank holiday","2028-05-29":"Spring bank holiday","2028-08-28":"Summer bank holiday","2028-12-25":"Christmas Day","2028-12-26":"Boxing Day"};
@@ -368,7 +369,19 @@ function defaultPattern(){
   p[3][4]=["O","C","E"];
   return p;
 }
+// Suggested slots by rota week. Options are separated by " / "; each one becomes a one-tap button in the day sheet.
+var WO_ALT=" / Sports Park / Sam’s optional",WO_PRE="07:00 CrossFit / 08:00 Open Gym"+WO_ALT,WO_MAIN="Sam’s main session";
+var WO_FRI="12:30 CrossFit / 13:30 Open Gym"+WO_ALT;
 var DEFAULT_WO=[
+  ["",WO_PRE,"","09:30 Strength / 10:30 Open Gym / Home Gym"+WO_ALT,WO_FRI,WO_MAIN,WO_MAIN],
+  [WO_PRE,WO_PRE,"","",WO_FRI,WO_MAIN,WO_MAIN],
+  ["09:30 CrossFit / 10:30 Open Gym"+WO_ALT,"Sports Park / Sam’s optional","07:00 Conditioning / 08:00 Open Gym"+WO_ALT,"","",WO_MAIN,WO_MAIN],
+  ["",WO_PRE,"","09:30 Strength / 10:30 Open Gym"+WO_ALT,"",WO_MAIN,WO_MAIN]
+];
+// Rota Week 4 only (not Week 8): the Friday morning is free and clinical work starts at 13:00
+var WO_W4FRI="09:30 CrossFit / 10:30 Open Gym"+WO_ALT;
+// The defaults before January 2027, so that saved copies of them move to the new ones
+var OLD_WO=[
   ["","Workout","","Workout","Workout","Workout","Workout"],
   ["Workout","Workout","","","Workout","Workout","Workout"],
   ["Workout","PM workout","Workout","","","Workout","Workout"],
@@ -405,6 +418,12 @@ function migrate(){
   if(!S.notes)S.notes={};
   if(!S.workouts)S.workouts={};
   if(!S.motionPlans)S.motionPlans=[{from:"2026-11",n:5}];
+  // One-off move to the 2027 pattern: eight Motion sessions a month from January, and the new suggested slots
+  if(!S.fit27){
+    if(!S.motionPlans.some(function(p){return p.from>="2027-01";}))S.motionPlans.push({from:"2027-01",n:8});
+    if(S.woTemplate)Object.keys(S.woTemplate).forEach(function(k){var a=k.split("-"),o=OLD_WO[a[0]];if(o&&o[a[1]]===S.woTemplate[k])delete S.woTemplate[k];});
+    S.fit27=1;
+  }
   if(!S.fixedNames)S.fixedNames=FIXNAME;
   if(S.dlEnd===undefined)S.dlEnd="2026-12-31";
   if(!S.pa)S.pa={dcc:7.092,spa:2,apa:3,weeks:42,premH:3,stdH:4};
@@ -581,10 +600,27 @@ function wos(k){return S.workouts[k]||[];}
 // Workout types offered on a day: David Lloyd stops being offered after its last day, but existing entries stay
 function wtkOn(k,keep){return WTK.filter(function(t){return t!=="dl"||t===keep||!S.dlEnd||k<=S.dlEnd;});}
 function woTemplate(d){
-  var w=rotaWeek(d)%4,wd=dow(d),key=w+"-"+wd;
+  var rw=rotaWeek(d),w=rw%4,wd=dow(d),key=w+"-"+wd;
+  if(rw===3&&wd===4)return S.woTemplate&&S.woTemplate.w4fri!=null?S.woTemplate.w4fri:WO_W4FRI;
   if(S.woTemplate&&S.woTemplate[key]!=null)return S.woTemplate[key];
   return DEFAULT_WO[w][wd];
 }
+// One suggested option, such as "07:00 CrossFit", as a workout ready to add
+function woOption(x){
+  var h=x.match(/^(\d{1,2}):\d\d\b/),n=h?+h[1]:-1,w=n<0?"":n<9?"pre":n<12?"am":n<14?"lunch":n<17?"pm":"eve";
+  if(/sports park/i.test(x))return {t:"ssp",w:w,n:/^(surrey )?sports park$/i.test(x)?"":x};
+  if(/^sam.*optional$/i.test(x))return {t:"sam",w:w,n:""};
+  if(/home gym/i.test(x)||/^sam/i.test(x))return {t:"home",w:w,n:/^home gym$/i.test(x)?"":x};
+  if(/crossfit|open gym|conditioning|strength|motion|gymnastics|weightlifting/i.test(x))return {t:"motion",w:w,n:x};
+  return {t:"other",w:w,n:x};
+}
+// The slot in the Week view: the times on offer, or the option itself when there is only one
+function woSlot(op){
+  if(op.length===1)return op[0];
+  var t=op.map(function(x){return (x.match(/^\d{1,2}:\d\d/)||[""])[0];}).filter(Boolean);
+  return "Workout"+(t.length?" · "+t.join(" / "):"");
+}
+function woOptions(d){return woTemplate(d).split("/").map(function(x){return x.trim();}).filter(Boolean);}
 function motionLimit(m){
   var n=5;S.motionPlans.slice().sort(function(a,b){return a.from<b.from?-1:1;}).forEach(function(p){if(p.from<=m)n=p.n;});
   return n;
@@ -925,10 +961,10 @@ function woCounts(by){return WTK.filter(function(x){return by[x];}).map(function
 
 // ---------- Week ----------
 function dayRow(d,t){
-  var k=K(d),w=wos(k),tmpl=woTemplate(d);
+  var k=K(d),w=wos(k),op=woOptions(d);
   return "<div class='dayrow"+(dow(d)>4?" we":"")+(d.getTime()===t.getTime()?" today":"")+(d<t?" past":"")+"' data-act='day' data-k='"+k+"' role='button' tabindex='0' aria-label='"+esc(longDate(d))+"'>"+
     "<div class='date'><span class='wd'>"+DOW[dow(d)]+"</span><span class='dn'>"+d.getDate()+"</span></div>"+
-    "<div class='cols'><div class='cell'>"+workChips(d)+"</div><div class='cell fit'>"+w.map(woChip).join("")+(!w.length&&tmpl?"<span class='sugg'>"+esc(tmpl)+" slot</span>":"")+"<span class='add' aria-hidden='true'>"+svg(IC.plus,14)+"</span></div>"+
+    "<div class='cols'><div class='cell'>"+workChips(d)+"</div><div class='cell fit'>"+w.map(woChip).join("")+(!w.length&&op.length?"<span class='sugg'>"+esc(woSlot(op))+"</span>":"")+"<span class='add' aria-hidden='true'>"+svg(IC.plus,14)+"</span></div>"+
     (S.notes[k]?"<div class='nt'>"+esc(S.notes[k])+"</div>":"")+"</div></div>";
 }
 function renderWeek(){
@@ -1090,7 +1126,8 @@ function setupFitness(){
   }
   return sec("Motion membership","<div class='card'>"+frow("Sessions per month",num("motion",motionLimit(m),"min='0' max='60' step='1'"))+"</div>","The count starts again on the 1st. A change applies from this month onwards and leaves earlier months as they were.")+
     sec("David Lloyd","<div class='card'>"+frow("Last day of membership","<input type='date' id='in-dlend' data-in='dlend' value='"+esc(S.dlEnd||"")+"'>")+"</div>","After this date, David Lloyd is no longer offered when you add a workout. Sessions already planned stay as they are. Clear the date to keep it available.")+
-    sec("Suggested workout slots","<div class='card pad'>"+g+"</div></div></div>","Shown as a dashed slot in the Week view on days with nothing planned. Rows are rota weeks. Clear a box to remove a suggestion.");
+    sec("Suggested workout slots","<div class='card pad'>"+g+"</div></div></div>","Shown as a dashed slot in the Week view on days with nothing planned. Rows are rota weeks. Separate options with a slash. Clear a box to remove a suggestion.")+
+    sec("Week 4 Friday","<div class='card pad'><input type='text' id='in-wot-w4fri' data-in='wot' data-k='w4fri' value='"+esc(S.woTemplate&&S.woTemplate.w4fri!=null?S.woTemplate.w4fri:WO_W4FRI)+"' aria-label='Week 4 Friday'></div>","Week 4 only, when the morning is free and clinical work starts at 13:00. Week 8 Friday uses the grid above.");
 }
 function setupPlan(){
   var g="<div class='tscroll'><div class='pat'><div></div>"+DOW.slice(0,5).map(function(x){return "<div class='ph'>"+x+"</div>";}).join("");
@@ -1187,15 +1224,17 @@ function renderDlg(){
   if(!rotaWork(k).some(isOC))wk+=frow("On call","<input type='checkbox' class='sw' id='in-doc' data-in='doc' "+(S.onCall[k]?"checked":"")+">");
   h+=sec("Work"+(rgs.length?" <span>From the CLW rota</span>":""),"<div class='card'>"+wk+"</div>");
   // fitness
-  var mc=motionCount(m),ml=motionLimit(m),ft="",tm=woTemplate(d);
+  var mc=motionCount(m),ml=motionLimit(m),ft="",op=woOptions(d);
   w.forEach(function(x,i){
     ft+="<div class='card wcard'><span class='tg "+x.t+"'>"+WT[x.t].t+"</span><select id='in-wt-"+i+"' data-in='wt' data-i='"+i+"' aria-label='Type'>"+wtkOn(k,x.t).map(function(t){return "<option value='"+t+"'"+(x.t===t?" selected":"")+">"+WT[t].long+"</option>";}).join("")+"</select>"+
       "<button class='rm' data-act='wrm' data-i='"+i+"' aria-label='Remove workout'>"+svg(IC.x,18)+"</button>"+
       "<div class='w2'><select id='in-ww-"+i+"' data-in='ww' data-i='"+i+"' aria-label='When'>"+WHENK.map(function(t){return "<option value='"+t+"'"+(x.w===t?" selected":"")+">"+WHEN[t]+"</option>";}).join("")+"</select>"+
       "<input type='text' id='in-wn-"+i+"' data-in='wn' data-i='"+i+"' value='"+esc(x.n||"")+"' placeholder='Details' aria-label='Details'></div></div>";
   });
-  ft+="<div class='addrow'>"+wtkOn(k).map(function(t){return "<button data-act='wadd' data-t='"+t+"'><span class='tg "+t+"'>"+WT[t].t+"</span>"+WT[t].n+"</button>";}).join("")+"</div>";
-  h+=sec("Fitness <span"+(mc>ml?" class='over'":"")+">Motion "+mc+" / "+ml+" in "+FULLMON[d.getMonth()]+"</span>",ft,!w.length&&tm?"Suggested slot: "+esc(tm)+".":"");
+  if(!w.length&&op.length)ft+="<div class='addrow'>"+op.map(function(x,i){return "<button class='opt' data-act='wopt' data-i='"+i+"'><span class='tg "+woOption(x).t+"'>"+WT[woOption(x).t].t+"</span>"+esc(x)+"</button>";}).join("")+"</div>";
+  // Leave out a type that a suggestion above already adds
+  ft+="<div class='addrow'>"+wtkOn(k).filter(function(t){return w.length||!op.some(function(x){var o=woOption(x);return o.t===t&&!o.n;});}).map(function(t){return "<button data-act='wadd' data-t='"+t+"'><span class='tg "+t+"'>"+WT[t].t+"</span>"+WT[t].n+"</button>";}).join("")+"</div>";
+  h+=sec("Fitness <span"+(mc>ml?" class='over'":"")+">Motion "+mc+" / "+ml+" in "+FULLMON[d.getMonth()]+"</span>",ft,!w.length&&op.length?"Dashed buttons are this slot’s suggestions. Tap one to add it.":"");
   h+=sec("Note","<div class='card'><textarea id='in-dnote' data-in='dnote' rows='2' placeholder='Anything else for the day, such as school run or a late finish' style='background:none;border-radius:0;padding:12px 16px;display:block'>"+esc(S.notes[k]||"")+"</textarea></div>");
   dlg.innerHTML=h+"</div>";
   dlg.setAttribute("aria-label",longDate(d));
@@ -1265,6 +1304,7 @@ document.addEventListener("click",function(ev){
     case "lvall":{var d2=P(dlgDate),s2=sessionsFor(d2),cl=s2.map(function(t,i){return t==="C"&&i!==2&&!rotaLeaveFor(d2,i)?i:-1;}).filter(function(i){return i>=0;}),on=cl.every(function(i){return isPlanned(d2,i);});
       saveNote();cl.forEach(function(i){if(on)delete S.leave[lk(d2,i)];else S.leave[lk(d2,i)]=1;});changed(true);renderDlg();break;}
     case "wadd":saveNote();(S.workouts[dlgDate]=S.workouts[dlgDate]||[]).push({t:el.dataset.t,w:"",n:""});changed(true);renderDlg();break;
+    case "wopt":saveNote();(S.workouts[dlgDate]=S.workouts[dlgDate]||[]).push(woOption(woOptions(P(dlgDate))[+el.dataset.i]));changed(true);renderDlg();break;
     case "wrm":saveNote();wos(dlgDate).splice(+el.dataset.i,1);if(!wos(dlgDate).length)delete S.workouts[dlgDate];changed(true);renderDlg();break;
   }
 });
