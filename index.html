@@ -158,6 +158,8 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--fill
 .wo.mini{height:22px;padding:0 8px 0 2px;font-weight:600}
 .wo.mini .tg{height:18px;min-width:20px;font-size:10px}
 .addrow .opt{border:1px dashed var(--green);font-size:14px;white-space:nowrap;padding:0 10px}
+.mt{display:flex;gap:8px;font-size:13px;line-height:1.35;color:var(--ink2)}.mt b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}.mt span{min-width:0;overflow-wrap:anywhere;color:var(--ink)}.mt.c b,.mt.c em{color:var(--red-ink)}.mt em{font-style:normal;font-weight:600}
+.mts{display:flex;flex-direction:column;gap:3px;margin-top:6px}
 .sugg{display:inline-block;height:24px;line-height:22px;padding:0 9px;border-radius:7px;border:1px dashed var(--green);color:var(--green-ink);font-size:13px;font-weight:500}
 .add{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--fill);color:var(--blue-ink)}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--fill);margin-right:6px;white-space:nowrap}
@@ -707,6 +709,45 @@ function saveLabel(){return lsMode?(syncText||(gh.gist?"Synced":"Saved on this d
 function syncErr(e){return navigator.onLine===false?"Offline · saved on this device":"Sync failed – "+e.message;}
 function setSaveText(t){var el=document.getElementById("savetxt");if(el){el.textContent=t;el.className="status"+(dirty?" dirty":"");}}
 
+// ---------- meetings and actions from the Work Dashboard ----------
+// Encrypted on the Mac and opened here with the phone code. Never part of S, so never synced or backed up in plain text.
+var DESK_FILE="desk.json",dk={key:"",raw:"",d:null,err:""};
+try{dk.key=localStorage.getItem("lp-desk-key")||"";dk.raw=localStorage.getItem("lp-desk")||"";}catch(e){}
+function unb64(x){var b=atob(x),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function deskOpen(){
+  dk.err="";
+  if(!dk.key||!dk.raw){dk.d=null;return Promise.resolve(false);}
+  return Promise.resolve().then(function(){
+    var o=JSON.parse(dk.raw);
+    return crypto.subtle.importKey("raw",unb64(dk.key),"AES-GCM",false,["decrypt"]).then(function(k){return crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(o.iv)},k,unb64(o.ct));});
+  }).then(function(b){dk.d=JSON.parse(new TextDecoder().decode(b));return true;})
+    .catch(function(){dk.d=null;dk.err="The phone code doesn’t match. Copy it again from the dashboard’s settings.";return false;});
+}
+function deskTake(g){
+  if(!dk.key)return Promise.resolve(false);
+  var f=g.files&&g.files[DESK_FILE],raw=f&&f.content||"";
+  if(raw===dk.raw&&(dk.d||!raw))return Promise.resolve(false);
+  dk.raw=raw;try{if(raw)localStorage.setItem("lp-desk",raw);else localStorage.removeItem("lp-desk");}catch(e){}
+  return deskOpen().then(function(){return true;});
+}
+function deskMeets(k){return dk.d&&dk.d.days&&dk.d.days[k]||[];}
+function meetRows(k){return deskMeets(k).map(function(m){return "<div class='mt"+(m.c?" c":"")+"'><b>"+esc(m.s)+"–"+esc(m.e)+"</b><span>"+esc(m.t)+(m.q?" (tentative)":"")+(m.c?" <em>clash</em>":"")+"</span></div>";}).join("");}
+function deskStamp(){var t=new Date(dk.d.at),old=Date.now()-dk.d.at>18*36e5;return "From your Mac, "+(K(t)===K(new Date())?"today":fmt(t))+" at "+String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")+"."+(old?" Open the dashboard on your Mac to refresh.":"");}
+function deskFlags(){
+  if(!dk.d)return "";
+  var a=K(today()),b=K(add(today(),7)),f=(dk.d.flags||[]).filter(function(x){return x.d>=a&&x.d<=b;});
+  return f.length?sec("Clashes <span>Next 7 days</span>","<div class='card'>"+f.map(function(x){return "<button class='row stack' data-act='day' data-k='"+esc(x.d)+"'><span class='cap'>"+fmt(P(x.d))+" · "+esc(x.k)+"</span><span>"+esc(x.t)+"</span></button>";}).join("")+"</div>"):"";
+}
+function deskActs(){
+  if(!dk.d)return "";
+  var a=dk.d.acts||[];
+  return sec("Actions due soon","<div class='card'>"+(a.length?a.map(function(x){return "<div class='row stack'><span>"+esc(x.t)+"</span><span class='cap'>"+[x.u?"Urgent":"",x.d?"Due "+fmtS(P(x.d)):"",esc(x.m)].filter(Boolean).join(" · ")+"</span></div>";}).join(""):row("Nothing urgent or due soon"))+"</div>",deskStamp());
+}
+function setupDesk(){
+  if(dk.key)return sec("Meetings from your Mac","<div class='card'>"+row("Status","<b>"+(dk.d?"On":"Waiting")+"</b>")+"<button class='row center dan' data-act='deskoff'>Remove from this device</button></div>",dk.err||(dk.d?deskStamp():"Nothing has arrived yet. Turn it on in the dashboard’s settings, then tap Sync now."));
+  return sec("Meetings from your Mac","<div class='card'>"+frow("Phone code","<input type='password' id='dkey' placeholder='From the dashboard' autocomplete='off' autocapitalize='off' autocorrect='off' spellcheck='false' style='flex:1.6;min-width:0'>")+"</div><div class='card'><button class='row center' data-act='deskon'>Show meetings and actions</button></div><p class='foot' id='dmsg' role='status'></p>","Shows meetings, clashes and actions from the Work Dashboard. They are encrypted on your Mac, and only a device with the phone code can read them.");
+}
+
 // ---------- GitHub gist sync ----------
 var gh={token:"",gist:""},syncTimer=null,syncText="";
 try{gh.token=localStorage.getItem("lp-gh-token")||"";gh.gist=localStorage.getItem("lp-gh-gist")||"";}catch(e){}
@@ -777,7 +818,7 @@ function syncPull(){
       var o=gistState(g);if(!o)return moved;
       if(takeRemote(o))moved=true;
       syncText="Synced "+hhmm();
-      return sendState(o).then(function(){return moved;});
+      return deskTake(g).then(function(c){if(c)moved=true;return sendState(o);}).then(function(){return moved;});
     }).catch(function(e){syncText=syncErr(e);return false;});
   });
 }
@@ -806,7 +847,7 @@ function syncConnect(token,gist){
   });
   return p.then(function(){try{localStorage.setItem("lp-gh-gist",gh.gist);}catch(e){}},function(e){gh.gist="";throw e;});
 }
-function syncDisconnect(){gh={token:"",gist:""};syncText="";try{localStorage.removeItem("lp-gh-token");localStorage.removeItem("lp-gh-gist");localStorage.removeItem(BASE_KEY);}catch(e){}}
+function syncDisconnect(){gh={token:"",gist:""};dk={key:"",raw:"",d:null,err:""};syncText="";try{localStorage.removeItem("lp-gh-token");localStorage.removeItem("lp-gh-gist");localStorage.removeItem(BASE_KEY);localStorage.removeItem("lp-desk");localStorage.removeItem("lp-desk-key");}catch(e){}}
 function rotaAge(){if(!R||!R.fetched)return "never";var m=Math.round((Date.now()-new Date(R.fetched).getTime())/60000);return m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago";}
 // Estimated PAs from rota sessions (on-call excluded): weekday 07:00–19:00 at 4 h/PA, other time at 3 h/PA
 function paEstimate(start,n){
@@ -1011,6 +1052,7 @@ function dayRow(d,t){
   return "<div class='dayrow"+(dow(d)>4?" we":"")+(d.getTime()===t.getTime()?" today":"")+(d<t?" past":"")+"' data-act='day' data-k='"+k+"' role='button' tabindex='0' aria-label='"+esc(longDate(d))+"'>"+
     "<div class='date'><span class='wd'>"+DOW[dow(d)]+"</span><span class='dn'>"+d.getDate()+"</span></div>"+
     "<div class='cols'><div class='cell'>"+workChips(d)+"</div><div class='cell fit'>"+w.map(woChip).join("")+(!w.length&&op.length?"<span class='sugg'>"+esc(woSlot(op))+"</span>":"")+"<span class='add' aria-hidden='true'>"+svg(IC.plus,14)+"</span></div>"+
+    (deskMeets(k).length?"<div class='mts'>"+meetRows(k)+"</div>":"")+
     (S.notes[k]?"<div class='nt'>"+esc(S.notes[k])+"</div>":"")+"</div></div>";
 }
 function renderWeek(){
@@ -1020,11 +1062,13 @@ function renderWeek(){
   var gap=noc?Math.round((noc-t)/864e5):0;
   var h=sec("","<div class='card'><div class='row stack'><span class='cap'>Today · "+fmt(t)+"</span><span class='big'>"+esc(workText(t))+(tw.length?" · "+esc(tw.map(function(x){return x.n||WT[x.t].n;}).join(", ")):"")+"</span></div>"+
     "<div class='row stack'><span class='cap'>Next on call</span><span class='big'>"+(noc?fmt(noc)+(gap<=7?" · in "+gap+" day"+(gap===1?"":"s"):""):"None in rota")+"</span></div></div>");
+  h+=deskFlags();
   h+=navBar(fmtS(start)+" – "+fmtS(end)+" "+end.getFullYear(),"Rota "+(fortnight?"Weeks "+rw+" and "+((rw%8)+1):"Week "+rw)+(weekOff===0?" · this week":""),"wk",weekOff!==0,seg("span",[[0,"Week"],[1,"Fortnight"]],fortnight?1:0));
   for(var w=0;w<n;w+=7){
     var rows="";for(var j=0;j<7;j++)rows+=dayRow(add(start,w+j),t);
     h+=sec(fortnight?"Rota Week "+(rotaWeek(add(start,w))+1)+" <span>w/c "+fmtS(add(start,w))+"</span>":"","<div class='card'>"+rows+"</div>");
   }
+  h+=deskActs();
   // beneath the week: workouts, Motion, summary export
   var st=periodStats(start,n);
   var f="<div class='wfoot'><div><span class='cap'>Workouts planned</span><div class='n'>"+st.wo+"</div><div class='fb'>"+(st.wo?woCounts(st.by):"<span class='msg'>None yet</span>")+"</div></div>";
@@ -1228,7 +1272,7 @@ function setupOnCall(){
   return h;
 }
 function setupSync(){
-  if(gh.token&&gh.gist)return sec("","<div class='card'>"+row("Status","<b>On</b>")+"<div class='row'><span class='l'>Gist ID<span class='cap'><code>"+esc(gh.gist)+"</code></span></span><button class='btn sm' data-act='gcopy'>Copy</button></div></div><div class='card'><button class='row center' data-act='gnow'>Sync now</button><button class='row center dan' data-act='goff'>Turn off on this device</button></div>","Changes save to a secret gist on your GitHub account. Your other devices pick them up when they open the planner. To add a device, enter your token and this Gist ID there.");
+  if(gh.token&&gh.gist)return sec("","<div class='card'>"+row("Status","<b>On</b>")+"<div class='row'><span class='l'>Gist ID<span class='cap'><code>"+esc(gh.gist)+"</code></span></span><button class='btn sm' data-act='gcopy'>Copy</button></div></div><div class='card'><button class='row center' data-act='gnow'>Sync now</button><button class='row center dan' data-act='goff'>Turn off on this device</button></div>","Changes save to a secret gist on your GitHub account. Your other devices pick them up when they open the planner. To add a device, enter your token and this Gist ID there.")+setupDesk();
   return sec("","<div class='card'>"+frow("Token","<input type='password' id='gtok' placeholder='ghp_…' autocomplete='off' autocapitalize='off' autocorrect='off' spellcheck='false' style='flex:1.6;min-width:0'>")+frow("Gist ID","<input type='text' id='ggist' placeholder='Optional: found automatically' autocomplete='off' autocapitalize='off' autocorrect='off' spellcheck='false' style='flex:1.6;min-width:0'>")+"</div><div class='card'><button class='row center' data-act='gon'>Turn on sync</button></div><p class='foot' id='gmsg' role='status'></p>","Keeps your laptop, iPad and phone in step. You need a GitHub token (classic) with only the gist permission. It is stored on this device and sent only to GitHub.");
 }
 function setupBackup(){
@@ -1269,6 +1313,7 @@ function renderDlg(){
   }
   if(!rotaWork(k).some(isOC))wk+=frow("On call","<input type='checkbox' class='sw' id='in-doc' data-in='doc' "+(S.onCall[k]?"checked":"")+">");
   h+=sec("Work"+(rgs.length?" <span>From the CLW rota</span>":""),"<div class='card'>"+wk+"</div>");
+  if(deskMeets(k).length)h+=sec("Meetings","<div class='card pad'><div class='mts' style='margin:0'>"+meetRows(k)+"</div></div>",deskStamp());
   // fitness
   var mc=motionCount(m),ml=motionLimit(m),ft="",op=woOptions(d);
   w.forEach(function(x,i){
@@ -1336,6 +1381,11 @@ document.addEventListener("click",function(ev){
     case "gon":{var t=$("gtok").value.replace(/\s+/g,""),g=$("ggist").value,m=$("gmsg");
       if(!t){m.textContent="Add your token first.";break;}m.textContent="Connecting…";
       syncConnect(t,g).then(function(){if(!gh.gist)throw new Error(syncText);render();}).catch(function(e){m.textContent=(e&&e.message)||"Couldn't connect.";if(!gh.gist)syncDisconnect();});break;}
+    case "deskon":{var kv=$("dkey").value.trim(),dm=$("dmsg");
+      if(!/^[A-Za-z0-9+\/]{43}=$/.test(kv)){dm.textContent="That doesn’t look like a phone code. Copy it again from the dashboard.";break;}
+      dk={key:kv,raw:"",d:null,err:""};try{localStorage.setItem("lp-desk-key",kv);}catch(e){}
+      dm.textContent="Checking…";syncPull().then(function(){render();});break;}
+    case "deskoff":dk={key:"",raw:"",d:null,err:""};try{localStorage.removeItem("lp-desk");localStorage.removeItem("lp-desk-key");}catch(e){}render();break;
     case "gcopy":try{navigator.clipboard.writeText(gh.gist).then(function(){el.textContent="Copied";},function(){});}catch(e){}break;
     case "gnow":el.textContent="Checking…";syncPull().then(function(){render();});break;
     case "goff":syncDisconnect();render();break;
@@ -1418,6 +1468,7 @@ window.addEventListener("beforeunload",function(){if(dirty&&art)save();});
 function enableLS(){
   lsMode=true;
   try{var x=localStorage.getItem("leave-planner-state");if(x){var o=JSON.parse(x);if(o&&o.leave){S=o;migrate();resetCaches();}}}catch(e){}
+  if(dk.key&&dk.raw)deskOpen().then(function(c){if(c&&!dlgDate)render();});
   if(gh.token&&gh.gist){syncText="Syncing…";bootPull=syncPull().then(function(){if(!dlgDate)render();}).catch(function(){});}
 }
 document.addEventListener("visibilitychange",function(){if(lsMode&&document.visibilityState==="visible"&&gh.token&&gh.gist)syncPull().then(function(c){if(c&&!dlgDate)render();else setSaveText(saveLabel());});});
