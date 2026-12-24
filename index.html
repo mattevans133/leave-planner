@@ -157,7 +157,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--fill
 .wo.motion{background:var(--purple-tint)}.wo.home{background:var(--teal-tint)}.wo.ssp{background:var(--blue-tint)}.wo.sam{background:var(--green-tint)}.wo.dl{background:var(--indigo-tint)}.wo.other{background:var(--gray-tint)}
 .wo.mini{height:22px;padding:0 8px 0 2px;font-weight:600}
 .wo.mini .tg{height:18px;min-width:20px;font-size:10px}
-.addrow .opt{border:1px dashed var(--green)}
+.addrow .opt{border:1px dashed var(--green);font-size:14px;white-space:nowrap;padding:0 10px}
 .sugg{display:inline-block;height:24px;line-height:22px;padding:0 9px;border-radius:7px;border:1px dashed var(--green);color:var(--green-ink);font-size:13px;font-weight:500}
 .add{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--fill);color:var(--blue-ink)}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--fill);margin-right:6px;white-space:nowrap}
@@ -614,6 +614,12 @@ function woOption(x){
   if(/crossfit|open gym|conditioning|strength|motion|gymnastics|weightlifting/i.test(x))return {t:"motion",w:w,n:x};
   return {t:"other",w:w,n:x};
 }
+// The slot in the Week view: the times on offer, or the option itself when there is only one
+function woSlot(op){
+  if(op.length===1)return op[0];
+  var t=op.map(function(x){return (x.match(/^\d{1,2}:\d\d/)||[""])[0];}).filter(Boolean);
+  return "Workout"+(t.length?" · "+t.join(" / "):"");
+}
 function woOptions(d){return woTemplate(d).split("/").map(function(x){return x.trim();}).filter(Boolean);}
 function motionLimit(m){
   var n=5;S.motionPlans.slice().sort(function(a,b){return a.from<b.from?-1:1;}).forEach(function(p){if(p.from<=m)n=p.n;});
@@ -958,7 +964,7 @@ function dayRow(d,t){
   var k=K(d),w=wos(k),op=woOptions(d);
   return "<div class='dayrow"+(dow(d)>4?" we":"")+(d.getTime()===t.getTime()?" today":"")+(d<t?" past":"")+"' data-act='day' data-k='"+k+"' role='button' tabindex='0' aria-label='"+esc(longDate(d))+"'>"+
     "<div class='date'><span class='wd'>"+DOW[dow(d)]+"</span><span class='dn'>"+d.getDate()+"</span></div>"+
-    "<div class='cols'><div class='cell'>"+workChips(d)+"</div><div class='cell fit'>"+w.map(woChip).join("")+(!w.length&&op.length?"<span class='sugg'>"+esc(op[0])+(op.length>1?" +"+(op.length-1):"")+"</span>":"")+"<span class='add' aria-hidden='true'>"+svg(IC.plus,14)+"</span></div>"+
+    "<div class='cols'><div class='cell'>"+workChips(d)+"</div><div class='cell fit'>"+w.map(woChip).join("")+(!w.length&&op.length?"<span class='sugg'>"+esc(woSlot(op))+"</span>":"")+"<span class='add' aria-hidden='true'>"+svg(IC.plus,14)+"</span></div>"+
     (S.notes[k]?"<div class='nt'>"+esc(S.notes[k])+"</div>":"")+"</div></div>";
 }
 function renderWeek(){
@@ -1226,7 +1232,8 @@ function renderDlg(){
       "<input type='text' id='in-wn-"+i+"' data-in='wn' data-i='"+i+"' value='"+esc(x.n||"")+"' placeholder='Details' aria-label='Details'></div></div>";
   });
   if(!w.length&&op.length)ft+="<div class='addrow'>"+op.map(function(x,i){return "<button class='opt' data-act='wopt' data-i='"+i+"'><span class='tg "+woOption(x).t+"'>"+WT[woOption(x).t].t+"</span>"+esc(x)+"</button>";}).join("")+"</div>";
-  ft+="<div class='addrow'>"+wtkOn(k).map(function(t){return "<button data-act='wadd' data-t='"+t+"'><span class='tg "+t+"'>"+WT[t].t+"</span>"+WT[t].n+"</button>";}).join("")+"</div>";
+  // Leave out a type that a suggestion above already adds
+  ft+="<div class='addrow'>"+wtkOn(k).filter(function(t){return w.length||!op.some(function(x){var o=woOption(x);return o.t===t&&!o.n;});}).map(function(t){return "<button data-act='wadd' data-t='"+t+"'><span class='tg "+t+"'>"+WT[t].t+"</span>"+WT[t].n+"</button>";}).join("")+"</div>";
   h+=sec("Fitness <span"+(mc>ml?" class='over'":"")+">Motion "+mc+" / "+ml+" in "+FULLMON[d.getMonth()]+"</span>",ft,!w.length&&op.length?"Dashed buttons are this slot’s suggestions. Tap one to add it.":"");
   h+=sec("Note","<div class='card'><textarea id='in-dnote' data-in='dnote' rows='2' placeholder='Anything else for the day, such as school run or a late finish' style='background:none;border-radius:0;padding:12px 16px;display:block'>"+esc(S.notes[k]||"")+"</textarea></div>");
   dlg.innerHTML=h+"</div>";
