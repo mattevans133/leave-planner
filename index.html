@@ -417,6 +417,9 @@ function migrate(){
   if(!S.pattern)S.pattern=defaultPattern();
   if(S.annual==null){S.annual=37;S.yearStart="08-04";S.adjust={"2026-08-04":5};}
   if(!S.adjust)S.adjust={};
+  if(!S.taken)S.taken={};
+  // One-off (Dec 2026): the CLW feed starts in late October, and four sessions were used before it
+  if(!S.adjFix){S.adjust["2026-08-04"]=4;S.adjFix=1;}
   if(!S.notes)S.notes={};
   if(!S.workouts)S.workouts={};
   if(!S.motionPlans)S.motionPlans=[{from:"2026-11",n:5}];
@@ -466,7 +469,10 @@ function rotaIndex(){
   if(rotaIdx)return rotaIdx;
   var w={},max="";
   if(R)(R.work||[]).forEach(function(e){(w[e.d]=w[e.d]||[]).push(e);if(e.d>max)max=e.d;});
-  rotaIdx={w:w,l:(R&&R.leave)||[],max:max};
+  var min="";
+  if(R)(R.work||[]).forEach(function(e){if(!min||e.d<min)min=e.d;});
+  if(R)(R.leave||[]).forEach(function(e){if(!min||e.from<min)min=e.from;});
+  rotaIdx={w:w,l:(R&&R.leave)||[],max:max,min:min};
   return rotaIdx;
 }
 function rotaWork(k){return rotaIndex().w[k]||[];}
@@ -480,7 +486,21 @@ function rotaLeaveFor(d,i){
     if(i===1&&k===x.to&&x.en<="13:00")continue;
     return x.t||"Leave";
   }
+  // Before the feed starts, use the leave noted while the feed still showed it
+  if(S.taken&&S.taken[lk(d,i)]&&rotaOn()&&k<rotaIndex().min)return "Annual Leave";
   return null;
+}
+// CLW drops leave from its feed after about two months, so note past annual leave while it is there.
+// Days the feed still covers are always taken from the feed, so corrections in CLW come through.
+function noteTaken(){
+  if(!rotaOn()||!rotaIndex().min)return false;
+  if(!S.taken)S.taken={};
+  var ch=false,t=today();
+  for(var d=P(rotaIndex().min);d<=t;d=add(d,1))for(var i=0;i<2;i++){
+    var on=isRotaAL(d,i),k=lk(d,i);
+    if(on&&!S.taken[k]){S.taken[k]=1;ch=true;}else if(!on&&S.taken[k]){delete S.taken[k];ch=true;}
+  }
+  return ch;
 }
 function isRotaAL(d,i){return /annual/i.test(rotaLeaveFor(d,i)||"");}
 function isPlanned(d,i){return !!S.leave[lk(d,i)];}
@@ -538,7 +558,7 @@ function bookedLeave(){
     for(var d=new Date(y.start);d<=y.end;d=add(d,1)){var s=sessionsFor(d);if(!s||isBH(d))continue;for(var i=0;i<2;i++)if(s[i]==="C"&&isRotaAL(d,i))n++;}}
   bookedCache=n;return n;
 }
-function adjustNow(){return rotaOn()?0:+(S.adjust[yearBounds().key]||0);}
+function adjustNow(){return +(S.adjust[yearBounds().key]||0);}
 function leaveCount(){return bookedLeave()+plannerLeave()+adjustNow();}
 function sessionsLeft(){return S.annual-leaveCount();}
 var runCache=null;
@@ -759,7 +779,7 @@ function ghFetch(method,path,body){
 function hhmm(){var d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
 // What the gist held when this device last matched it. Edits are worked out against it, so changes
 // made on two devices are both kept, day by day. Only the same day edited twice is settled: this device wins.
-var BASE_KEY="lp-base",MAPS=["leave","onCall","workouts","notes","woTemplate","adjust"];
+var BASE_KEY="lp-base",MAPS=["leave","onCall","workouts","notes","woTemplate","adjust","taken"];
 function getBase(){try{return JSON.parse(localStorage.getItem(BASE_KEY)||"null");}catch(e){return null;}}
 function setBase(o){try{localStorage.setItem(BASE_KEY,JSON.stringify(o));}catch(e){}}
 function canon(v){
@@ -817,6 +837,7 @@ function syncPull(){
       if(rf&&rf.content){try{var ro=JSON.parse(rf.content);if(!R||ro.fetched!==R.fetched){R=ro;moved=true;resetCaches();try{localStorage.setItem("lp-rota",rf.content);}catch(e){}}}catch(e){}}
       var o=gistState(g);if(!o)return moved;
       if(takeRemote(o))moved=true;
+      if(noteTaken()){moved=true;resetCaches();try{localStorage.setItem("leave-planner-state",JSON.stringify(S));}catch(e){}}
       syncText="Synced "+hhmm();
       return deskTake(g).then(function(c){if(c)moved=true;return sendState(o);}).then(function(){return moved;});
     }).catch(function(e){syncText=syncErr(e);return false;});
@@ -1127,7 +1148,7 @@ function renderMonth(){
 function yearTiles(){
   var used=leaveCount(),left=S.annual-used,runs=computeRuns(),yb=yearBounds();
   var longest=runs.reduce(function(m,r){return Math.max(m,r.days);},0);
-  return "<div class='stats n4'>"+stat(used+" / "+S.annual,rotaOn()?bookedLeave()+" booked · "+plannerLeave()+" planned":"Sessions used",left<0?"warn":"")+stat(left<0?"−"+(-left):left,left<0?"Over allowance":"Left to "+fmtS(yb.end),left<0?"warn":"")+stat(runs.length,"Breaks")+stat(longest?longest+" days":"–","Longest break")+"</div>";
+  return "<div class='stats n4'>"+stat(used+" / "+S.annual,rotaOn()?(bookedLeave()+adjustNow())+" booked · "+plannerLeave()+" planned":"Sessions used",left<0?"warn":"")+stat(left<0?"−"+(-left):left,left<0?"Over allowance":"Left to "+fmtS(yb.end),left<0?"warn":"")+stat(runs.length,"Breaks")+stat(longest?longest+" days":"–","Longest break")+"</div>";
 }
 function renderYear(){
   var yb=yearBounds(),t=today(),rs=runSet(),h=yearTiles()+"<div class='yg'>";
@@ -1235,8 +1256,8 @@ function setupPlan(){
 }
 function setupYear(){
   var yb=yearBounds();
-  return sec("","<div class='card'>"+frow("Annual allowance",num("annual",S.annual,"min='0' max='199' step='1'"),"Sessions")+frow("Leave year starts","<input type='date' id='in-ystart' data-in='ystart' value='"+K(yb.start)+"'>")+(rotaOn()?"":frow("Used outside the planner",num("adj",adjustNow(),"min='0' max='199' step='1'"),"Leave taken before you started using it"))+"</div>","Runs "+dmy(yb.start)+" to "+dmy(yb.end)+" and starts again automatically each year.")+
-    sec("This year","<div class='card'>"+(rotaOn()?row("Booked in the rota","<b>"+bookedLeave()+"</b>")+row("Planned here","<b>"+plannerLeave()+"</b>"):row("Booked in the planner","<b>"+plannerLeave()+"</b>")+row("Used outside the planner","<b>"+adjustNow()+"</b>"))+row("Total used","<b>"+leaveCount()+" / "+S.annual+"</b>")+row("Left","<b>"+sessionsLeft()+"</b>")+"</div>","TOIL and professional leave aren't counted.");
+  return sec("","<div class='card'>"+frow("Annual allowance",num("annual",S.annual,"min='0' max='199' step='1'"),"Sessions")+frow("Leave year starts","<input type='date' id='in-ystart' data-in='ystart' value='"+K(yb.start)+"'>")+frow("Used before the feed",num("adj",adjustNow(),"min='0' max='199' step='1'"),"Sessions taken this leave year that the planner has no record of")+"</div>","Runs "+dmy(yb.start)+" to "+dmy(yb.end)+" and starts again automatically each year.")+
+    sec("This year","<div class='card'>"+(rotaOn()?row("Booked in the rota","<b>"+bookedLeave()+"</b>")+row("Planned here","<b>"+plannerLeave()+"</b>")+row("Used before the feed","<b>"+adjustNow()+"</b>"):row("Booked in the planner","<b>"+plannerLeave()+"</b>")+row("Used outside the planner","<b>"+adjustNow()+"</b>"))+row("Total used","<b>"+leaveCount()+" / "+S.annual+"</b>")+row("Left","<b>"+sessionsLeft()+"</b>")+"</div>","TOIL and professional leave aren't counted.");
 }
 function setupPA(){
   var pa=S.pa,sched=paSum("sched"),oc=paSum("oncall"),spa=paSum("spa"),apa=paSum("apa"),tot=sched+oc+spa+apa,h="";
