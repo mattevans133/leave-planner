@@ -716,24 +716,70 @@ function ghFetch(method,path,body){
     .then(function(r){if(!r.ok)throw new Error("GitHub said "+r.status+(r.status===401?" (token not accepted)":r.status===404?" (gist not found)":""));return r.json();});
 }
 function hhmm(){var d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+// What the gist held when this device last matched it. Edits are worked out against it, so changes
+// made on two devices are both kept, day by day. Only the same day edited twice is settled: this device wins.
+var BASE_KEY="lp-base",MAPS=["leave","onCall","workouts","notes","woTemplate","adjust"];
+function getBase(){try{return JSON.parse(localStorage.getItem(BASE_KEY)||"null");}catch(e){return null;}}
+function setBase(o){try{localStorage.setItem(BASE_KEY,JSON.stringify(o));}catch(e){}}
+function canon(v){
+  if(Array.isArray(v))return "["+v.map(canon).join(",")+"]";
+  if(v&&typeof v==="object")return "{"+Object.keys(v).sort().map(function(k){return JSON.stringify(k)+":"+canon(v[k]);}).join(",")+"}";
+  return v===undefined?"~":JSON.stringify(v);
+}
+function sameState(a,b){var x=Object.assign({},a),y=Object.assign({},b);delete x.updatedAt;delete y.updatedAt;return canon(x)===canon(y);}
+function pick(base,mine,theirs){
+  var out={},ks={};[base,mine,theirs].forEach(function(o){Object.keys(o).forEach(function(k){ks[k]=1;});});
+  Object.keys(ks).forEach(function(k){var v=canon(mine[k])!==canon(base[k])?mine[k]:theirs[k];if(v!==undefined)out[k]=v;});
+  return out;
+}
+function mergeState(base,mine,theirs){
+  var out=pick(base,mine,theirs);
+  MAPS.forEach(function(m){if(mine[m]||theirs[m])out[m]=pick(base[m]||{},mine[m]||{},theirs[m]||{});});
+  out.updatedAt=Math.max(mine.updatedAt||0,theirs.updatedAt||0);
+  return out;
+}
+// Bring in what the gist holds now. Returns true when this device's data changed.
+function takeRemote(o){
+  if(!o||!o.pattern)return false;
+  var base=getBase(),next;
+  if(base)next=mergeState(base,S,o);
+  else next=(o.updatedAt||0)>(S.updatedAt||0)?o:S;
+  setBase(o);
+  if(sameState(next,S)){S.updatedAt=Math.max(S.updatedAt||0,o.updatedAt||0);return false;}
+  S=JSON.parse(JSON.stringify(next));migrate();resetCaches();
+  try{localStorage.setItem("leave-planner-state",JSON.stringify(S));}catch(e){}
+  return true;
+}
+function gistState(g){var f=g.files&&g.files[GIST_FILE];return f&&f.content?JSON.parse(f.content):null;}
+function sendState(o){
+  if(o&&sameState(S,o)){syncText="Synced "+hhmm();setSaveText(syncText);return Promise.resolve();}
+  S.updatedAt=Math.max(Date.now(),((o&&o.updatedAt)||0)+1);
+  var sent=JSON.stringify(S),files={};files[GIST_FILE]={content:sent};
+  return ghFetch("PATCH","/gists/"+gh.gist,{files:files}).then(function(){setBase(JSON.parse(sent));syncText="Synced "+hhmm();setSaveText(syncText);});
+}
+var syncChain=Promise.resolve();
+function queued(fn){syncChain=syncChain.then(fn,fn);return syncChain;}
 function syncPush(){
   if(!gh.token||!gh.gist)return Promise.resolve();
-  var files={};files[GIST_FILE]={content:JSON.stringify(S)};
-  return ghFetch("PATCH","/gists/"+gh.gist,{files:files}).then(function(){syncText="Synced "+hhmm();setSaveText(syncText);})
-    .catch(function(e){syncText=syncErr(e);setSaveText(syncText);});
+  return queued(function(){
+    return ghFetch("GET","/gists/"+gh.gist).then(function(g){
+      var o=gistState(g),c=takeRemote(o);if(c&&!dlgDate)render();
+      return sendState(o);
+    }).catch(function(e){syncText=syncErr(e);setSaveText(syncText);});
+  });
 }
 function syncPull(){
   if(!gh.token||!gh.gist)return Promise.resolve(false);
-  return ghFetch("GET","/gists/"+gh.gist).then(function(g){
-    var rf=g.files&&g.files["rota.json"],rotaChanged=false;
-    if(rf&&rf.content){try{var ro=JSON.parse(rf.content);if(!R||ro.fetched!==R.fetched){R=ro;rotaChanged=true;resetCaches();try{localStorage.setItem("lp-rota",rf.content);}catch(e){}}}catch(e){}}
-    var f=g.files&&g.files[GIST_FILE];if(!f)return rotaChanged;
-    var o=JSON.parse(f.content);
-    syncText="Synced "+hhmm();
-    if(o&&o.pattern&&(o.updatedAt||0)>(S.updatedAt||0)){S=o;migrate();resetCaches();try{localStorage.setItem("leave-planner-state",JSON.stringify(S));}catch(e){}return true;}
-    if((S.updatedAt||0)>(o.updatedAt||0))return syncPush().then(function(){return rotaChanged;});
-    return rotaChanged;
-  }).catch(function(e){syncText=syncErr(e);return false;});
+  return queued(function(){
+    return ghFetch("GET","/gists/"+gh.gist).then(function(g){
+      var rf=g.files&&g.files["rota.json"],moved=false;
+      if(rf&&rf.content){try{var ro=JSON.parse(rf.content);if(!R||ro.fetched!==R.fetched){R=ro;moved=true;resetCaches();try{localStorage.setItem("lp-rota",rf.content);}catch(e){}}}catch(e){}}
+      var o=gistState(g);if(!o)return moved;
+      if(takeRemote(o))moved=true;
+      syncText="Synced "+hhmm();
+      return sendState(o).then(function(){return moved;});
+    }).catch(function(e){syncText=syncErr(e);return false;});
+  });
 }
 // Take whatever is stored in the gist. Used when a device first connects, so it can never overwrite the store.
 function syncAdopt(){
@@ -741,7 +787,7 @@ function syncAdopt(){
     var rf=g.files&&g.files["rota.json"];
     if(rf&&rf.content){try{R=JSON.parse(rf.content);localStorage.setItem("lp-rota",rf.content);}catch(e){}}
     var f=g.files&&g.files[GIST_FILE];
-    if(f&&f.content){var o=JSON.parse(f.content);if(o&&o.leave){S=o;migrate();try{localStorage.setItem("leave-planner-state",JSON.stringify(S));}catch(e){}}}
+    if(f&&f.content){var o=JSON.parse(f.content);if(o&&o.leave){setBase(o);S=o;migrate();try{localStorage.setItem("leave-planner-state",JSON.stringify(S));}catch(e){}}}
     resetCaches();syncText="Synced "+hhmm();
   });
 }
@@ -756,11 +802,11 @@ function syncConnect(token,gist){
     mine.sort(function(a,b){return (b.files["rota.json"]?1:0)-(a.files["rota.json"]?1:0)||(a.created_at<b.created_at?-1:1);});
     if(mine.length){gh.gist=mine[0].id;return syncAdopt();}
     var files={};files[GIST_FILE]={content:JSON.stringify(S)};
-    return ghFetch("POST","/gists",{description:"Leave Planner data",public:false,files:files}).then(function(g){gh.gist=g.id;syncText="Synced "+hhmm();});
+    return ghFetch("POST","/gists",{description:"Leave Planner data",public:false,files:files}).then(function(g){gh.gist=g.id;setBase(JSON.parse(JSON.stringify(S)));syncText="Synced "+hhmm();});
   });
   return p.then(function(){try{localStorage.setItem("lp-gh-gist",gh.gist);}catch(e){}},function(e){gh.gist="";throw e;});
 }
-function syncDisconnect(){gh={token:"",gist:""};syncText="";try{localStorage.removeItem("lp-gh-token");localStorage.removeItem("lp-gh-gist");}catch(e){}}
+function syncDisconnect(){gh={token:"",gist:""};syncText="";try{localStorage.removeItem("lp-gh-token");localStorage.removeItem("lp-gh-gist");localStorage.removeItem(BASE_KEY);}catch(e){}}
 function rotaAge(){if(!R||!R.fetched)return "never";var m=Math.round((Date.now()-new Date(R.fetched).getTime())/60000);return m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago";}
 // Estimated PAs from rota sessions (on-call excluded): weekday 07:00–19:00 at 4 h/PA, other time at 3 h/PA
 function paEstimate(start,n){
