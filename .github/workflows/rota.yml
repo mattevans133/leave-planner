@@ -23,6 +23,16 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           GIST_ID: ${{ secrets.GIST_ID }}
         run: python scripts/fetch_rota.py
+      # Planned workouts for the Fitness app. Runs after the rota sync and can never fail the job.
+      - name: Send planned workouts to Notion
+        if: always()
+        continue-on-error: true
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          GIST_ID: ${{ secrets.GIST_ID }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_PLAN_PAGE: ${{ secrets.NOTION_PLAN_PAGE }}
+        run: python scripts/push_workouts.py
       # GitHub pauses scheduled jobs after 60 days without repo activity; an empty
       # monthly commit keeps this one running. It contains no rota data.
       - name: Keep schedule alive
