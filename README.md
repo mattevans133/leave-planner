@@ -15,3 +15,9 @@ Repository secrets needed (Settings → Secrets and variables → Actions): `CLW
 ## Structure
 
 `index.html` is the whole app (styles, data model and views in one file). `sw.js` keeps a copy for offline use and always fetches the newest version when online.
+
+## Fitness
+
+`fitness/` is a second, separate app: a private training journal at https://mattevans133.github.io/leave-planner/fitness/. It uses the same GitHub key as Planner, keeps its data in its own secret gist (`fitness.json` and `health.json`), and reads planned workouts from the planner's gist without changing it. No personal data is stored in this repo.
+
+`.github/workflows/fitness.yml` runs `scripts/fitness_sync.mjs` through the day. It brings food and weight in from Notion and copies journal entries back. It needs `GIST_TOKEN` and `NOTION_TOKEN`; the Notion connection needs read, update and insert content, with access to the Fitness database. The first run creates the gist from what Notion already holds.

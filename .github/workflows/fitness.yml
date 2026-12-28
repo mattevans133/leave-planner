@@ -1,0 +1,24 @@
+name: Fitness sync
+
+on:
+  schedule:
+    - cron: "41 5-22 * * *"   # hourly in the day (UTC); GitHub often runs these late or skips some
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fitness-sync
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync Fitness with Notion
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: node scripts/fitness_sync.mjs
