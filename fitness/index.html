@@ -39,16 +39,9 @@ nav a{flex:1;max-width:160px;display:grid;place-items:center;align-content:cente
 <section id="con" class="card" hidden style="margin-top:14px"><h2>Connect this device</h2><p class="soft">Paste your GitHub key, the same one Planner uses. It stays on this device only.</p><form id="cn"><label class="lab" for="tok">GitHub key</label><input id="tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required><button class="main" id="cgo" style="margin-top:10px">Connect</button></form><p id="cm" role="status" style="margin:8px 0 0"></p></section>
 <header>
 <div class="top"><h1>Fitness</h1><span id="left"></span></div>
-<div class="card">
-<svg class="bar" viewBox="0 0 700 170" role="img" aria-labelledby="barT"><title id="barT">This week's minimum</title>
-<rect x="10" y="79" width="680" height="12" rx="6" style="fill:light-dark(#c9c9d1,#5a5a63)"/>
-<g id="plates"></g><rect x="215" y="68" width="14" height="34" rx="6" style="fill:light-dark(#a9a9b4,#7b7b86)"/><rect x="471" y="68" width="14" height="34" rx="6" style="fill:light-dark(#a9a9b4,#7b7b86)"/>
-<text x="350" y="62" id="load"></text></svg>
-<div class="week" id="week"></div>
-<p id="min" aria-live="polite"></p>
-</div>
+<div class="card hero"><p id="agH"></p><div id="agL"></div><p id="agP"></p><p id="agN"></p></div>
+<div class="card" id="wkc"><div class="week" id="week"></div><p id="min" aria-live="polite"></p><p id="nowT" hidden></p></div>
 </header>
-<section id="now" class="alt" hidden><p id="nowT" style="margin:0 auto"></p></section>
 
 <section>
 <style>
@@ -82,19 +75,23 @@ nav a{flex:1;max-width:160px;display:grid;place-items:center;align-content:cente
 ul{list-style:none;margin:14px 0 0}#bl,#hist,#blocks{padding-block:2px}li{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}li:last-child{border:0}li p{margin:5px 0 0;font-size:14px}li .r{display:flex;justify-content:space-between;gap:12px;align-items:center}
 #q:not(#z){background:var(--card)}#bx{margin-top:14px!important;padding-block:8px}#bx summary{display:flex;align-items:center;color:var(--tint)}#bx summary::-webkit-details-marker{display:none}#kf{padding-block:10px}#bmsg:empty,#kmsg:empty{display:none}
 </style>
-<div id="v-log" hidden><section><h2>Log</h2><p class="soft" id="syncN"></p>
-<details class="card" id="wx" style="margin-bottom:16px"><summary>Last 7 days for Holly</summary>
-<pre id="wt2" tabindex="0"></pre><button class="main" id="wc" type="button">Copy summary</button><p id="wm" role="status" class="soft" style="margin:8px 0 0"></p></details>
-<div class="chips" id="lf" role="group" aria-label="Filter the log"></div>
-<input id="q" type="search" placeholder="Search, such as Motion or tired" aria-label="Search the log" style="margin-top:12px">
+<div id="v-history" hidden><section><h2>History</h2>
+<div class="chips" id="lf" role="group" aria-label="Filter your history"></div>
+<input id="q" type="search" placeholder="Search, such as Motion or tired" aria-label="Search your history" style="margin-top:12px">
 <ul id="hist"></ul><button id="more" type="button" hidden style="margin-top:14px">Show more</button></section></div>
 <style>#wx summary{min-height:44px;display:flex;align-items:center;color:var(--tint);font-weight:600;cursor:pointer}#wx{padding-block:6px}#wx[open]{padding-bottom:16px}#wt2{margin:0 0 12px;padding:12px;border-radius:11px;background:var(--fill);font:13px/1.55 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}#wm:empty{display:none}#hist .fd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}#hist .fd span{font-size:12px;color:var(--soft)}#hist .fd b{display:block;font-size:15px;color:var(--ink)}#hist .hit{color:var(--tint);font-weight:600}#lf{gap:6px}#lf span{padding:6px 12px;min-height:40px}</style>
+<div id="v-nutrition" hidden>
+<section><h2>Nutrition</h2><p class="soft" id="syncN"></p><div class="card"><h3>Last 7 days</h3><div id="nutL"></div><p class="soft" id="nutN"></p><p class="soft" id="adh"></p></div></section>
+<section><details class="card" id="wx"><summary>Last 7 days for Holly</summary>
+<pre id="wt2" tabindex="0"></pre><button class="main" id="wc" type="button">Copy summary</button><p id="wm" role="status" class="soft" style="margin:8px 0 0"></p></details></section>
+<section><h2>Holly’s daily targets</h2><p class="soft">Add a new set whenever she updates them. Each day is judged against the targets that applied then. Saturday is the refeed unless you mark another day that week under Today.</p>
+<form id="gf" class="card"><div class="tg"><div class="chips seg" style="grid-column:1/-1" role="group" aria-label="Which day"><label><input type="radio" name="tr" id="tr-n" value="n" checked><span>Normal day</span></label><label><input type="radio" name="tr" id="tr-r" value="r"><span>Refeed day</span></label></div><div style="grid-column:1/-1"><label class="lab" for="t-start">Applies from</label><input id="t-start" type="date" required></div><div><label class="lab" for="t-k">Calories</label><input id="t-k" type="number" inputmode="numeric" min="1" max="9999" placeholder="Auto"></div><div><label class="lab" for="t-p">Protein, g</label><input id="t-p" type="number" inputmode="numeric" min="1" max="9999" required></div><div><label class="lab" for="t-c">Carbs, g</label><input id="t-c" type="number" inputmode="numeric" min="1" max="9999" required></div><div><label class="lab" for="t-f">Fat, g</label><input id="t-f" type="number" inputmode="numeric" min="1" max="9999" required></div></div><div class="row"><button class="main" id="tset" style="width:auto" disabled>Save targets</button></div></form><p id="gmsg" role="status" style="margin-top:8px"></p>
+<ul id="tl"></ul></section></div>
 <div id="v-progress" hidden>
 
-<section class="alt"><h2>Is it working?</h2><div class="trend">
+<section class="alt"><h2>Progress</h2><div class="trend">
 <div><h3>Feeling, last 28 days</h3><div class="bars" id="bars" role="img"></div><p class="soft" id="feelN" style="margin-top:6px"></p></div>
 <div><h3>Weight</h3><svg id="wt" role="img" aria-label="Weight trend"></svg><p class="soft" id="wtN"></p></div>
-<div><h3>Nutrition</h3><div id="nutL"></div><p class="soft" id="nutN"></p><p class="soft" id="adh"></p></div>
 <div><h3>Progress photo</h3><p class="soft" id="phN"></p><button id="photo" type="button" disabled>Mark this month’s photo as taken</button></div></div></section>
 
 <section><h2>PBs and benchmarks</h2>
@@ -108,8 +105,6 @@ ul{list-style:none;margin:14px 0 0}#bl,#hist,#blocks{padding-block:2px}li{paddin
 </div>
 
 <style>
-#modes{display:grid;gap:12px}#modes button{text-align:left;padding:18px;border-radius:18px;background:var(--card);color:var(--ink);font-weight:400}#modes b{display:block;font-size:16px;letter-spacing:-.01em}
-#log{display:grid;gap:10px;margin-bottom:18px}#log p{margin:0;padding:10px 15px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:86%}#log .me{justify-self:end;background:var(--blue);color:#fff}#log .it{justify-self:start;background:var(--fill)}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.row .main{min-height:44px;border-radius:12px}
 </style>
 <div id="v-plan" hidden>
@@ -120,16 +115,14 @@ ul{list-style:none;margin:14px 0 0}#bl,#hist,#blocks{padding-block:2px}li{paddin
 <form id="kf"><div class="two"><div><label class="lab" for="k-name">Name</label><input id="k-name" maxlength="80" required></div><div><label class="lab" for="k-start">Starts</label><input id="k-start" type="date" required></div><div><label class="lab" for="k-end">Ends</label><input id="k-end" type="date" required></div></div>
 <div class="two"><div><label class="lab" for="k-train">Training target, from Sam</label><textarea id="k-train" rows="2" maxlength="600"></textarea></div><div><label class="lab" for="k-food">Nutrition target, from Holly</label><textarea id="k-food" rows="2" maxlength="600"></textarea></div><div><label class="lab" for="k-focus">My one focus</label><textarea id="k-focus" rows="2" maxlength="300"></textarea></div></div>
 <div class="row"><button id="ksave" class="main" style="width:auto" disabled>Save block</button><button id="kcan" type="button" hidden>Cancel edit</button></div></form></details><p id="kmsg" role="status" style="margin-top:8px"></p></section>
-<section><h2>Holly’s daily targets</h2><p class="soft">Add a new set whenever she updates them. Each day is judged against the targets that applied then. Saturday is the refeed unless you mark another day that week under Today.</p>
-<form id="gf" class="card"><div class="tg"><div class="chips seg" style="grid-column:1/-1" role="group" aria-label="Which day"><label><input type="radio" name="tr" id="tr-n" value="n" checked><span>Normal day</span></label><label><input type="radio" name="tr" id="tr-r" value="r"><span>Refeed day</span></label></div><div style="grid-column:1/-1"><label class="lab" for="t-start">Applies from</label><input id="t-start" type="date" required></div><div><label class="lab" for="t-k">Calories</label><input id="t-k" type="number" inputmode="numeric" min="1" max="9999" placeholder="Auto"></div><div><label class="lab" for="t-p">Protein, g</label><input id="t-p" type="number" inputmode="numeric" min="1" max="9999" required></div><div><label class="lab" for="t-c">Carbs, g</label><input id="t-c" type="number" inputmode="numeric" min="1" max="9999" required></div><div><label class="lab" for="t-f">Fat, g</label><input id="t-f" type="number" inputmode="numeric" min="1" max="9999" required></div></div><div class="row"><button class="main" id="tset" style="width:auto" disabled>Save targets</button></div></form><p id="gmsg" role="status" style="margin-top:8px"></p>
-<ul id="tl"></ul></section>
 <style>.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#tl:not(:empty){background:var(--card);border-radius:16px;padding:2px 16px}#gmsg:empty{display:none}</style>
 <section><h2 id="pgT">Plan on a page</h2><div class="card"><div id="pg"></div>
 <details><summary>Edit this page</summary><form id="pf"><div><label class="lab" for="p-title">Title</label><input id="p-title" maxlength="60"></div><div><label class="lab" for="p-text">One point per line, as “Heading: text”</label><textarea id="p-text" rows="5" maxlength="3000"></textarea></div><div><label class="lab" for="p-review">Review date</label><input id="p-review" type="date"></div><div><label class="lab" for="p-talk">Link to your Claude chat, if you use one</label><input id="p-talk" type="url" placeholder="https://claude.ai/…"></div><button class="main" id="psave" disabled>Save page</button></form></details><p id="pmsg" role="status" style="margin:8px 0 0"></p></div></section>
 <section><h2>Sync</h2><div class="card"><p id="sy" role="status"></p><div class="row"><button id="snow" type="button">Sync now</button><button id="sout" type="button">Disconnect this device</button></div></div></section>
+<section><h2>Meetings from your Mac</h2><div class="card"><p id="dkT" class="soft" role="status"></p><form id="dkF"><label class="lab" for="dkC">Phone code, from your dashboard’s settings</label><input id="dkC" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required><div class="row"><button>Show busy times</button></div></form><button id="dkO" type="button" hidden>Turn off on this device</button></div></section>
 <style>li .r button{flex:none}#pg p:last-child{margin-bottom:4px}#v-plan .card summary{min-height:40px;display:flex;align-items:center;color:var(--tint);font-weight:600;cursor:pointer}#v-plan .card summary::-webkit-details-marker{display:none}#pf{display:grid;gap:11px}#pmsg:empty{display:none}</style></div>
 </main>
-<nav aria-label="Sections"><a href="#today"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M8.5 13.5l2.5 2.5 4.5-5"/></svg>Today</a><a href="#log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/></svg>Log</a><a href="#progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>Progress</a><a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Plan</a></nav>
+<nav aria-label="Sections"><a href="#today"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M8.5 13.5l2.5 2.5 4.5-5"/></svg>Today</a><a href="#history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>History</a><a href="#nutrition"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v6a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21v-7M17 14c-2 0-2.5-2-2.5-5S15.500 3 17 3z"/></svg>Nutrition</a><a href="#progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>Progress</a><a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Plan</a></nav>
 
 <style>
 /* Compact pass: smaller type, tighter rhythm, hairlines, and one dark hero card that matches the Home Screen icon */
@@ -142,7 +135,7 @@ small,.soft,#min,#left,#msg,#now p{font-size:12px}legend,.lab{font-size:13px;mar
 .card,.trend>div,#bf,#chat{padding:13px}#f{padding:2px 13px 13px}.trend{gap:10px}
 button{min-height:40px;padding:6px 13px;border-radius:10px;font-size:13px}button.main{min-height:44px;font-size:14px;border-radius:11px;background:linear-gradient(180deg,#3b6bff,#1c46d2)}
 input:not([type=radio],[type=checkbox]),textarea{min-height:40px;padding:8px 11px;border-radius:10px;border-color:var(--line)}textarea{resize:none;overflow:hidden;line-height:1.4}#f textarea{min-height:44px;padding:10px 12px}input:focus-visible,textarea:focus-visible{outline:2px solid var(--tint);outline-offset:0}
-header .card{--ink:#fff;--soft:#a9b5dc;--fill:#ffffff1c;--blue:#4f7dff;background:linear-gradient(150deg,#1d2a55,#0a0f22 70%);color:#fff;border:0;padding:12px 14px;box-shadow:0 8px 22px #0a0f2233}
+header .hero{--ink:#fff;--soft:#a9b5dc;--fill:#ffffff1c;--blue:#4f7dff;background:linear-gradient(150deg,#1d2a55,#0a0f22 70%);color:#fff;border:0;padding:12px 14px;box-shadow:0 8px 22px #0a0f2233}
 .top{margin-bottom:9px}.bar{max-height:92px;margin-bottom:9px}.week{font-size:11px}.week i{width:18px;height:18px;margin-bottom:3px}#min{margin-top:9px}
 #now{margin-top:-8px}#now p{padding:10px 13px;border-radius:14px;border:1px solid var(--line)}
 .day{grid-template-columns:40px 1fr 40px;gap:6px;margin-bottom:8px}.day button{font-size:20px;border:1px solid var(--line)}
@@ -153,7 +146,9 @@ fieldset,#f .two>div{padding:11px 0}#f .two{display:block;margin:0}#f .two:last-
 .bars{height:78px}#lf{gap:5px}#lf span{padding-inline:9.5px}:root{--bar:light-dark(#fffffff2,#0a0f1ff2)}#wt{height:160px}li{padding:10px 0}li p{font-size:13px}#hist,#bl,#blocks,#tl:not(:empty){padding:1px 13px}#hist .fd b{font-size:14px;font-variant-numeric:tabular-nums}#hist .fd span{font-size:11px}
 #modes{gap:8px}#modes button{padding:13px}#modes b{font-size:14px}#log p{padding:8px 12px;border-radius:15px}#wt2{font-size:12px}
 nav a{min-height:50px;font-size:10.5px}nav svg{width:21px;height:21px}
-@media(max-width:340px){#f .two{display:block}}
+nav a{font-size:10px}@media(max-width:340px){#f .two{display:block}}
+#agH{font-size:19px;font-weight:600;letter-spacing:-.02em;margin:0 0 6px;line-height:1.25}#agL:empty,#agP:empty,#agN:empty{display:none}#agL{margin:0 0 7px}#agL div{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:3px 0;font-size:13px}#agL b{font-weight:500;color:var(--soft);font-variant-numeric:tabular-nums}#agP{margin:0;padding:8px 0 0;border-top:1px solid #ffffff1f;font-size:13px}#agP a{color:#a9c0ff}#agN{margin:7px 0 0;font-size:11px;color:var(--soft)}
+#wkc{margin-top:10px;padding:11px 13px}.week i{display:grid;place-items:center;width:22px;height:22px;font:600 11px/1 system-ui;font-style:normal;color:#fff}.week .f{display:block;width:5px;height:5px;border-radius:50%;margin:4px auto 0;background:transparent}.week .f.y{background:light-dark(#1b9a59,#3ccb82)}.week .now{color:var(--ink);font-weight:600}#nowT{margin:6px 0 0;font-size:12px}#cu>small{display:block;margin-top:10px}#cu>small:first-child{margin-top:0}#cu .pr{padding:3px 0}#wtN{margin-top:6px}
 </style>
 <script>
 {
@@ -182,7 +177,7 @@ function takePlans(W){plans={};for(const d in W||{}){if(!/^\d{4}-\d\d-\d\d$/.tes
 const planned=d=>plans[d]||([0,6].includes(D(d).getDay())?[{k:'sam',name:'Sam: main',more:'your usual weekend session'}]:[]);
 const prow=(p,b)=>`<div class="pr"><span><b>${esc(p.name)}</b>${p.more?`<small>${esc(p.more)}</small>`:''}</span>${b||''}</div>`;
 function plan(){const v=planned(date).filter(p=>!$('s-'+p.k).checked);$('pl').hidden=!v.length;$('pl').innerHTML=v.map(p=>prow(p,`<button type="button" data-did="${p.k}">Did it</button>`)).join('');
- const t=today(),ds=[...Array(7)].map((_,i)=>add(t,i)).filter(d=>planned(d).length);$('cu').innerHTML=ds.map(d=>`<small>${d===t?'Today':esc(nice(d))}</small>`+planned(d).map(p=>prow(p)).join('')).join('')||'<span class="soft">Nothing planned in the next 7 days.</span>';
+ const t=today(),ds=[...Array(7)].map((_,i)=>add(t,i));$('cu').innerHTML=ds.map(d=>`<small><b>${d===t?'Today':esc(nice(d))}</b>${ag.rota?` · ${esc(dayPlan(d).say)}`:''}</small>`+planned(d).map(p=>prow(p)).join('')).join('');
  $('cuN').textContent=planAt?`From Planner, checked ${new Date(planAt).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})}. Change plans there.`:'Planner hasn’t been read yet, so this shows your usual weekend sessions.'}
 let nut={},live={},synced='',tgts=[];
 // One refeed a week (Mon to Sun): the day marked for it, otherwise Saturday. skip = work it out as if that day had no mark
@@ -214,13 +209,49 @@ function putDay(d,v){const o={...st.days[d]};for(const k in v){if(k==='sessions'
 function derive(){days={};for(const d in st.days)days[d]={sessions:[],food:null,feel:null,win:'',block:'',kg:null,photo:false,refeed:null,...st.days[d],date:d,take:''};
  for(const d in health.takes||{})(days[d]??={date:d,sessions:[]}).take=health.takes[d];
  const L=k=>Object.entries(st[k]||{}).map(([id,x])=>({...x,id}));bench=L('pbs');blocks=L('blocks');tgts=L('targets');nut=health.nut||{};synced=health.synced||'';live=health.live?{[synced]:health.live}:{};weighs=Object.entries(health.weights||{}).map(([date,kg])=>({date,kg}));planAt=pw.at||'';takePlans(pw.w)}
+// ---- Agenda: when he's busy and free. Rota and job plan come from Planner's store; meetings are kept as times only, never titles
+const BH={'2026-12-25':1,'2026-12-28':1,'2027-01-01':1,'2027-03-26':1,'2027-03-29':1,'2027-05-03':1,'2027-05-31':1,'2027-08-30':1,'2027-12-27':1,'2027-12-28':1,'2028-01-03':1,'2028-04-14':1,'2028-04-17':1,'2028-05-01':1,'2028-05-29':1,'2028-08-28':1,'2028-12-25':1,'2028-12-26':1},mins=t=>{const m=/^(\d\d?):(\d\d)$/.exec(t||'');return m?+m[1]*60+ +m[2]:null},hm=n=>String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0'),SLOT=[['Morning',480,780],['Afternoon',780,1080],['Evening',1080,1260]];
+let ag=get('fit-ag',{}),dkKey='',dkErr='';try{dkKey=localStorage.getItem('fit-desk')||''}catch(e){}
+function readRota(p,ro){const from=add(today(),-1),to=add(today(),14),W=(ro?.work||[]).filter(e=>e.d>=from&&e.d<=to),out={at:ro?.fetched||'',d:{}},LV=ro?.leave||[];
+ const lv=(d,i)=>LV.find(x=>d>=x.from&&d<=x.to&&!(i===0&&d===x.from&&x.st>='12:00')&&!(i===1&&d===x.to&&x.en<='13:00'))?.t;
+ const wkOf=d=>{const m=add(d,-((D(d).getDay()+6)%7));return((Math.round(gap(p.anchor,m)/7)%8)+8)%8};
+ for(let d=from;d<=to;d=add(d,1)){const a=[],w=W.filter(e=>e.d===d),dow=(D(d).getDay()+6)%7,used={};
+  for(const e of w){const s=mins(e.st),n=mins(e.en);used[{am:0,pm:1,eve:2}[e.s]]=1;a.push(s===n?{t:e.l||'Work'}:{s,e:n>s?n:1440,over:n<s?n:0,t:/on.?call/i.test(e.l)?'On call':String(e.l||'Work').slice(0,40)})}
+  const sl=p.anchor&&dow<5&&!BH[d]?p.pattern?.[wkOf(d)]?.[dow]:null; // the job plan fills in what the rota feed leaves out
+  const ex=[];(sl||[]).forEach((x,i)=>{if(used[i])return;const L=i<2&&(lv(d,i)||p.leave?.[d+'|'+i]&&'Leave');const n=x==='O'||x==='E'?'':L&&x!=='F'?/annual/i.test(L)?'Leave':L:x==='F'?(p.fixedNames||{0:'ECT',1:'Private list'})[wkOf(d)%4]||'Fixed session':x==='R'?'Research':x==='C'&&!w.length?'Clinical':'';if(n)ex.push({t:n,i,off:!!L&&x!=='F'})});
+  for(const x of ex){const q=ex.find(y=>y.t===x.t&&y.i===x.i-1);if(q&&!q.gone&&x.i===1){q.day=true;x.gone=true}}
+  a.push(...ex.filter(x=>!x.gone).map(({t,i,day,off})=>({t,i,...(day?{day:true}:{}),...(off?{off:true}:{})})));
+  if(BH[d])a.unshift({t:'Bank holiday',off:true,day:true,i:0});if((p.onCall||{})[d]&&!a.some(x=>x.t==='On call'))a.push({t:'On call'});
+  if(a.length)out.d[d]=a}
+ return out}
+const b64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+async function readDesk(raw){dkErr='';if(!dkKey)return null;if(!raw){dkErr='Nothing has arrived from your Mac yet. Check it’s turned on in the dashboard’s settings.';return null}
+ try{const o=JSON.parse(raw),k=await crypto.subtle.importKey('raw',b64(dkKey),'AES-GCM',false,['decrypt']),j=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(o.iv)},k,b64(o.ct)))),d={},from=today(),to=add(from,14);
+  for(const x in j.days||{})if(x>=from&&x<=to)d[x]=(j.days[x]||[]).map(m=>[mins(m.s),mins(m.e)]).filter(([a,b])=>a!=null&&b>a);return{at:j.at,d}}
+ catch(e){dkErr='The phone code doesn’t match. Copy it again from the dashboard’s settings.';return null}}
+// Busy blocks for a day, and the gaps of 45 minutes or more between 06:00 and 21:30
+function dayPlan(d){const R=ag.rota?.d?.[d]||[],M=(ag.desk?.d?.[d]||[]).slice().sort((a,b)=>a[0]-b[0]),rows=[],busy=[];
+ for(const x of ag.rota?.d?.[add(d,-1)]||[])if(x.over){rows.push({s:0,w:'Until '+hm(x.over),t:x.t});busy.push([0,x.over])}
+ for(const x of R){if(x.s!=null){rows.push({s:x.s,w:hm(x.s)+(x.over?' on':'–'+hm(x.e)),t:x.t});busy.push([x.s,x.e])}else if(x.i!=null){const[a,b,e]=SLOT[x.i];rows.push({s:x.off?-1:b,w:x.day?'All day':a,t:x.t});if(!x.off&&x.t!=='Research')busy.push([b,x.day?SLOT[1][2]:e])}else rows.push({s:-1,w:'Time not set',t:x.t})}
+ const g=[];for(const[a,b]of M){const l=g.at(-1);if(l&&a<=l[1]+10){l[1]=Math.max(l[1],b);l[2]++}else g.push([a,b,1])}for(const[a,b,n]of g){rows.push({s:a,w:hm(a)+'–'+hm(b),t:n>1?n+' meetings':'Meeting'});busy.push([a,b])}
+ const now=new Date(),lo=d===today()?Math.max(360,Math.ceil((now.getHours()*60+now.getMinutes())/15)*15):360,hi=1290,free=[];let c=lo;
+ for(const[a,b]of busy.sort((x,y)=>x[0]-y[0])){if(Math.min(a,hi)-c>=45)free.push([c,Math.min(a,hi)]);c=Math.max(c,b)}if(hi-c>=45)free.push([c,hi]);
+ const say=!free.length?'No clear gap':free.length===1&&free[0][0]===lo&&free[0][1]===hi?(busy.length||d===today()&&lo>=1080?'Free from now':'Free all day'):'Free '+free.map(([a,b])=>b===hi?'from '+(a===lo&&d===today()&&lo>360?'now':hm(a)):a===lo?'until '+hm(b):hm(a)+'–'+hm(b)).join(', ');
+ return{rows:rows.sort((a,b)=>a.s-b.s),say,late:lo>=hi-45&&d===today()}}
+const when=t=>{const x=new Date(t);return isNaN(x)?'':x.toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})};
+function agenda(){const t=today(),has=!!ag.rota,{rows,say,late}=dayPlan(t),pl=planned(t).filter(p=>!days[t]?.sessions?.includes(p.k));
+ $('agH').textContent=!has?'Your day will show here once Planner has synced':late?'That’s the day done':say;
+ $('agL').innerHTML=has?rows.map(x=>`<div><b>${esc(x.w)}</b><span>${esc(x.t)}</span></div>`).join('')||'<div style="display:block">Nothing on your rota'+(ag.desk?' or in meetings.':'.')+'</div>':'';
+ $('agP').innerHTML=!has?'':(pl.length?'Planned: '+pl.map(p=>esc(p.name+(p.more?', '+p.more:''))).join('; ')+'. ':planned(t).length?'Planned session done. ':'No session planned. ')+`<a href="../#day=${t}" target="_blank" rel="noopener">${pl.length?'Change':'Add'} in Planner</a>`;
+ $('agN').textContent=!has?'':[ag.rota.at&&'Rota '+when(ag.rota.at),ag.desk?'meetings '+when(ag.desk.at)+(Date.now()-ag.desk.at>18*36e5?' (open your dashboard to refresh)':''):'meetings not included'].filter(Boolean).join(' · ');
+ $('dkF').hidden=!!dkKey&&!dkErr;$('dkO').hidden=!dkKey;$('dkT').textContent=dkErr||(dkKey?ag.desk?'On. Only the times are kept here, never the titles. Updated '+when(ag.desk.at)+'.':'On, waiting for the next sync.':'Adds your meeting times to Today, so you can see when you’re free. Titles are never shown or kept.')}
 const GF='fitness.json',GH='health.json',GP='leave-planner.json';
 async function api(method,path,body){let r;try{r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)})}catch(e){throw Error('No connection to GitHub just now.')}
  if(!r.ok)throw Object.assign(Error(r.status===401?'GitHub didn’t accept the key. Check it, or make a new one, then connect again.':r.status===404?'The Fitness data wasn’t found on GitHub.':r.status===403||r.status===429?'GitHub is busy. Try again in a few minutes.':'GitHub had a problem ('+r.status+').'),{status:r.status});return r.json()}
 function file(g,n){const f=g.files?.[n];if(!f)return null;if(f.truncated)throw Error('The data file is too large to read here.');return JSON.parse(f.content)}
 async function find(){if(ids.f&&ids.p)return;const l=await api('GET','/gists?per_page=100'),has=n=>l.filter(g=>g.files?.[n]);ids={f:has(GF)[0]?.id,p:has(GP).sort((a,b)=>!!b.files['rota.json']-!!a.files['rota.json'])[0]?.id};if(!ids.f)throw Error('No Fitness data on GitHub yet. Run the “Fitness sync” job there once, then connect.');set('fit-ids',ids)}
 let chain=Promise.resolve();const sync=()=>chain=chain.then(run);
-async function run(){if(!token)return;const was=canon([st,health,pw.w]);syncErr='';
+async function run(){if(!token)return;const was=canon([st,health,pw.w,ag]);syncErr='';
  try{await find();
   for(let i=0;i<3;i++){let g;try{g=await api('GET','/gists/'+ids.f)}catch(e){if(e.status===404){ids={};set('fit-ids',null)}throw e}
    const o=file(g,GF);if(!obj(o)||!obj(o.days))throw Error('The Fitness file on GitHub looks damaged, so nothing was changed.');
@@ -228,10 +259,10 @@ async function run(){if(!token)return;const was=canon([st,health,pw.w]);syncErr=
    st={...blank(),...merge(base||{},st,o)};base=o;keep();set('fit-base',base);
    if(canon(st)===canon(base))break;
    const sent=JSON.stringify(st);await api('PATCH','/gists/'+ids.f,{files:{[GF]:{content:sent}}});base=JSON.parse(sent);set('fit-base',base);if(canon(st)===canon(base))break}
-  if(ids.p)try{const p=file(await api('GET','/gists/'+ids.p),GP),lo=add(today(),-14),hi=add(today(),42);if(obj(p)){pw={at:new Date().toISOString(),w:Object.fromEntries(Object.entries(p.workouts||{}).filter(([d])=>d>=lo&&d<=hi))};set('fit-plans',pw)}}catch(e){}
+  if(ids.p)try{const pg=await api('GET','/gists/'+ids.p),p=file(pg,GP);let ro=null;try{ro=file(pg,'rota.json')}catch(e){}if(obj(p))ag={...ag,rota:readRota(p,ro)};const dk=await readDesk(pg.files?.['desk.json']?.content);ag.desk=dk;set('fit-ag',ag);const lo=add(today(),-14),hi=add(today(),42);if(obj(p)){pw={at:new Date().toISOString(),w:Object.fromEntries(Object.entries(p.workouts||{}).filter(([d])=>d>=lo&&d<=hi))};set('fit-plans',pw)}}catch(e){}
   syncAt=new Date().toISOString();set('fit-at',syncAt)}
  catch(e){syncErr=e.message}
- lock(!(ready=!!base));if(canon([st,health,pw.w])!==was||!shownOnce){derive();if(!dirty)fill(days[date]);head();draw();shownOnce=true}status()}
+ lock(!(ready=!!base));if(canon([st,health,pw.w,ag])!==was||!shownOnce){derive();if(!dirty)fill(days[date]);head();draw();shownOnce=true}agenda();status()}
 let shownOnce=false;
 function status(){$('con').hidden=!!base&&!!token;$('sy').textContent=!token?'This device isn’t connected.':syncErr||(syncAt?`Synced ${new Date(syncAt).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})}.`:'Not synced yet.')+(base&&canon(st)!==canon(base)?' Some changes are waiting to sync.':'');$('sy').className=syncErr?'err':'';if(/accept the key/.test(syncErr)){$('con').hidden=false;note('cm',syncErr,1)}else if(syncErr&&!base&&token)note('cm',syncErr,1)}
 function page(){const c=st.cfg||{};$('lo').textContent=c.lo||'Worst';$('hi').textContent=c.hi||'Best';$('pgT').textContent=c.title||'Plan on a page';
@@ -245,10 +276,9 @@ const draft=v=>{try{v?localStorage.setItem('fit-draft',JSON.stringify(v)):localS
 function draw(){
  const t=today(),n=st.cfg.review?gap(t,st.cfg.review):NaN;$('left').textContent=n>1?n+' days to review':n===1?'1 day to review':n===0?'Review today':n<0?'Review due':'';page();
  $('left').hidden=false;const mon=add(t,-((D(t).getDay()+6)%7)),wk=[...Array(7)].map((_,i)=>add(mon,i)),sam=Math.min(2,wk.filter(d=>days[d]?.sessions?.includes('sam')).length),fd=wk.filter(d=>days[d]?.food==='yes').length;
- $('plates').innerHTML=[[150,190],[510,550]].map(([a,b],i)=>{return `<rect x="${a}" y="14" width="${b-a}" height="142" rx="13" style="fill:var(${i<sam?'--blue':'--fill'})"/>`}).join('');
- $('load').textContent=['Bar’s empty','One plate on','Bar loaded'][sam];
- $('week').innerHTML=wk.map(d=>`<div class="${d>t?'later':''}"><i class="${days[d]?.food==='yes'?'on':''}"></i>${D(d).toLocaleDateString('en-GB',{weekday:'short'})}</div>`).join('');
- $('min').textContent=`This week: ${sam} of 2 main sessions with Sam. Food logged first on ${fd} ${fd===1?'day':'days'}.`;
+ const all=wk.reduce((n,d)=>n+(days[d]?.sessions?.length||0),0);
+ $('week').innerHTML=wk.map(d=>{const n=days[d]?.sessions?.length||0,f=days[d]?.food==='yes',w=D(d).toLocaleDateString('en-GB',{weekday:'short'});return `<div class="${d>t?'later':d===t?'now':''}"><i class="${n?'on':''}">${n>1?n:''}</i>${w}<span class="f${f?' y':''}"></span></div>`}).join('');
+ $('min').textContent=`This week: ${all} ${all===1?'session':'sessions'}, including ${sam} of 2 main ones with Sam. Food logged first on ${fd} ${fd===1?'day':'days'} (green dots).`;
  const l=[...Array(28)].map((_,i)=>days[add(t,i-27)]?.feel||0),got=l.filter(Boolean);$('bars').innerHTML=l.map(x=>`<i style="height:${x*20}%"></i>`).join('');
  const avg=a=>{a=a.filter(Boolean);return a.length?(a.reduce((x,y)=>x+y)/a.length).toFixed(1):null},a=avg(l.slice(0,14)),b=avg(l.slice(14));
  $('feelN').textContent=!got.length?'Your first few entries will show up here.':a&&b?`Average ${b} out of 5 over the last fortnight, against ${a} the fortnight before.`:`Average ${b||a} out of 5 from ${got.length} ${got.length===1?'entry':'entries'}.`;$('bars').setAttribute('aria-label',$('feelN').textContent);
@@ -258,7 +288,7 @@ function draw(){
  eat();$('tl').innerHTML=tgts.sort((x,y)=>x.start<y.start?1:-1).map((x,i)=>`<li><div class="r"><span><b>${x.ref?'Refeed day':'Normal day'}, from ${esc(nice(x.start))}</b>${pickT(t,x.ref)===x?' <small>now</small>':''}<br><small>${N.map(([g,l,u])=>say1(x[g]||0)+u+' '+l.toLowerCase()).join(' · ')}</small></span><button type="button" data-t="${esc(x.id)}" aria-label="Edit targets from ${esc(nice(x.start))}">Edit</button></div></li>`).join('');
  const ph=Object.values(days).some(d=>d.photo&&d.date.slice(0,7)===t.slice(0,7));$('phN').textContent=ph?'Done for this month.':'Take one a month, in the same light, and keep it in a private Photos album.';$('photo').hidden=ph;
  blocks.sort((x,y)=>x.start<y.start?-1:1);$('blocks').innerHTML=blocks.map(k=>`<li><div class="r"><b>${esc(k.name)}</b><button type="button" data-k="${esc(k.id)}" aria-label="Edit ${esc(k.name)}">Edit</button></div><small>${esc(nice(k.start))} to ${esc(nice(k.end))}${k.start<=t&&k.end>=t?', now':''}</small><p><b>Sam:</b> ${esc(k.train||'to agree')}</p><p><b>Holly:</b> ${esc(k.food||'to agree')}</p><p><b>My focus:</b> ${esc(k.focus||'not set')}</p></li>`).join('')||'<li class="soft">No blocks yet.</li>';
- const k=block();$('now').hidden=!k;if(k)$('nowT').textContent=(k.start>t?`Next, from ${nice(k.start)}: `:'')+`${k.name}. ${k.focus||''}`;
+ const k=block();$('nowT').hidden=!k;agenda();if(k)$('nowT').textContent=(k.start>t?`Next, from ${nice(k.start)}: `:'')+`${k.name}. ${k.focus||''}`;
  hist()}
 const block=()=>{const t=today();return blocks.find(k=>k.start<=t&&k.end>=t)||blocks.filter(k=>k.start>t)[0]};
 const kgs=()=>{const m={};weighs.forEach(x=>m[x.date]=x);Object.values(days).forEach(x=>{if(x.kg)m[x.date]=x});return Object.values(m).sort((a,b)=>a.date<b.date?-1:1)};
@@ -312,7 +342,7 @@ $('gf').onsubmit=e=>{e.preventDefault();if(!ready)return;const v={start:$('t-sta
 const KF={name:'k-name',start:'k-start',end:'k-end',train:'k-train',food:'k-food',focus:'k-focus'},endK=()=>{editK=null;$('kf').reset();$('bxT').textContent='Add a block';$('kcan').hidden=true;$('bx').open=false};
 $('kcan').onclick=endK;$('blocks').onclick=e=>{const k=blocks.find(b=>b.id===e.target.dataset.k);if(!k)return;editK=k.id;for(const f in KF)$(KF[f]).value=k[f]??'';$('bxT').textContent='Edit '+k.name;$('kcan').hidden=false;$('bx').open=true;$('k-name').focus()};
 $('kf').onsubmit=e=>{e.preventDefault();if(!ready)return;const v={};for(const f in KF)v[f]=$(KF[f]).value.trim();if(v.end<v.start)return note('kmsg','The end date is before the start date.',1);if(!put('blocks',editK,v))return note('kmsg',FULL,1);endK();draw();saved('kmsg')};
-const V=['today','log','progress','plan'];function route(){const h=V.includes(location.hash.slice(1))?location.hash.slice(1):'today';V.forEach(v=>$('v-'+v).hidden=v!==h);document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(h==='progress')weight()}
+const V=['today','history','nutrition','progress','plan'];function route(){const h=V.includes(location.hash.slice(1))?location.hash.slice(1):'today';V.forEach(v=>$('v-'+v).hidden=v!==h);document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(h==='progress')weight();scrollTo(0,0)}
 addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')grow()});addEventListener('hashchange',()=>{route();grow();scrollTo(0,0)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const t=today();if(t!==seen){if(date===seen&&!dirty)open(t);seen=t;head();draw()}sync()});addEventListener('online',()=>sync());
 const ro=new ResizeObserver(()=>weight());ro.observe($('bars'));
@@ -320,9 +350,12 @@ const lock=on=>['save','badd','ksave','tset','photo','psave'].forEach(i=>$(i).di
 $('pf').oninput=()=>pd=true;$('pf').closest('details').addEventListener('toggle',grow);
 $('pf').onsubmit=e=>{e.preventDefault();if(!ready)return;const v=i=>$('p-'+i).value.trim();st.cfg={...st.cfg,title:v('title'),page:v('text'),review:v('review'),talk:v('talk')};if(!keep())return note('pmsg',FULL,1);pd=false;$('pf').closest('details').open=false;draw();saved('pmsg')};
 $('cn').onsubmit=async e=>{e.preventDefault();token=$('tok').value.trim();ids={};$('cgo').disabled=true;note('cm','Connecting…');await sync();$('cgo').disabled=false;if(!base){token='';return}try{localStorage.setItem('fit-token',token)}catch(x){}$('tok').value='';note('cm','');say('Connected.');status()};
+$('dkF').onsubmit=async e=>{e.preventDefault();const v=$('dkC').value.trim();if(!/^[A-Za-z0-9+\/]{43}=$/.test(v)){$('dkT').textContent='That doesn’t look like a phone code. Copy it again from the dashboard.';return}dkKey=v;try{localStorage.setItem('fit-desk',v)}catch(x){}$('dkC').value='';$('dkT').textContent='Checking…';await sync();agenda()};
+$('dkO').onclick=()=>{dkKey='';dkErr='';ag.desk=null;set('fit-ag',ag);try{localStorage.removeItem('fit-desk')}catch(e){}agenda()};
+setInterval(()=>{if(document.hidden)return;if(today()!==seen)document.dispatchEvent(new Event('visibilitychange'));else agenda()},6e4);
 $('snow').onclick=async()=>{$('sy').textContent='Syncing…';await sync();status()};
 let sure=0;$('sout').onclick=()=>{const w=base&&canon(st)!==canon(base);if(w&&Date.now()-sure>8000){sure=Date.now();$('sy').textContent='Some changes haven’t synced and would be lost. Tap again to disconnect anyway.';return}
- try{for(const k of['token','state','base','health','ids','plans','at','draft'])localStorage.removeItem('fit-'+k)}catch(e){}location.hash='today';location.reload()};
+ try{for(const k of['token','state','base','health','ids','plans','at','ag','desk','draft'])localStorage.removeItem('fit-'+k)}catch(e){}location.hash='today';location.reload()};
 const dr=get('fit-draft',null);derive();ready=!!base&&!!token;lock(!ready);if(dr?.form){date=dr.date;fill(dr.form);dirty=true;say('You have an unsaved entry.')}else fill(days[date]);
 $('bd').value=$('t-start').value=today();route();head();draw();status();sync();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
