@@ -1,0 +1,10 @@
+// Opens instantly from the saved copy, then fetches the newest version for next time. Never touches GitHub data.
+const CACHE = "fitness-v1", FILES = ["./", "manifest.webmanifest", "icon-192.png", "apple-touch-icon.png"];
+self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); });
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  const fresh = caches.open(CACHE).then((c) => fetch(e.request, { cache: "no-cache" }).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; }));
+  e.waitUntil(fresh.catch(() => {}));
+  e.respondWith(caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true })).then((hit) => hit || fresh));
+});
