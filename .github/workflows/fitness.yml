@@ -2,7 +2,7 @@ name: Fitness sync
 
 on:
   schedule:
-    - cron: "41 5-22 * * *"   # hourly in the day (UTC); GitHub often runs these late or skips some
+    - cron: "11,41 * * * *"   # twice an hour (UTC), because GitHub skips most of these
   workflow_dispatch: {}
 
 permissions:
