@@ -95,7 +95,7 @@ const plain = (p) => (p?.rich_text || p?.title || []).map((x) => x.plain_text ??
 const local = (t) => (/T.*(Z|[+-]\d\d:\d\d)$/.test(t) ? new Date(t).toLocaleString("sv-SE", { timeZone: "Europe/London" }) : t.replace("T", " ")).slice(0, 16);
 const row = (x) => {
   const p = x.properties;
-  return { id: x.id.replace(/-/g, ""), made: x.created_time || "", type: p.Type?.select?.name, date: (p.Date?.date?.start || "").slice(0, 10), end: (p.Date?.date?.end || "").slice(0, 10), at: local(p.Date?.date?.start || ""), t: (n) => plain(p[n]), n: (n) => p[n]?.number ?? null, s: (n) => p[n]?.select?.name || null, m: (n) => (p[n]?.multi_select || []).map((o) => o.name), b: (n) => !!p[n]?.checkbox };
+  return { id: x.id.replace(/-/g, ""), made: x.created_time || "", type: p.Type?.select?.name, date: (p.Date?.date?.start || "").slice(0, 10), end: (p.Date?.date?.end || "").slice(0, 10), at: local(p.Date?.date?.start || ""), t: (n) => plain(p[n]), n: (n) => p[n]?.number ?? null, s: (n) => p[n]?.select?.name || null, m: (n) => (p[n]?.multi_select || []).map((o) => o.name), b: (n) => !!p[n]?.checkbox, u: (n) => p[n]?.url || "" };
 };
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== "" && v !== false && !(Array.isArray(v) && !v.length)));
 const yn = (v) => (v === "Yes" ? "yes" : v === "No" ? "no" : null);
@@ -171,12 +171,14 @@ async function main() {
   for (const d in kgRows) if (kgRows[d].n("Weight kg")) weights[d] = kgRows[d].n("Weight kg");
   const gistFiles = async (extra) => {
     const takes = Object.fromEntries(Object.entries(dayRows).map(([d, r]) => [d, r.t("Takeaway")]).filter(([, t]) => t));
-    const next = { v: 1, synced: h.synced, live: h.live, nut, weights, takes, wo, map };
+    const next = { v: 1, synced: h.synced, live: h.live, nut, weights, takes, wo, sam, map };
     const files = JSON.stringify(next) === JSON.stringify(old) ? { ...extra } : { "health.json": { content: JSON.stringify(next) }, ...extra };
     if (!Object.keys(files).length) return;
     if (gist) await gh("PATCH", "/gists/" + gist.id, { files }); else gist = await gh("POST", "/gists", { description: "Fitness data", public: false, files });
     old = next;
   };
+  // Sam's sessions still to do, kept in Notion by the TrueCoach skill
+  const sam = of("Programme").filter((r) => r.s("Status") === "To do").map((r) => ({ n: r.t("Name"), d: r.date, l: r.u("Link") })).sort((a, b) => (a.d < b.d ? -1 : 1));
   const jobs = [];
   for (const d in h.nut) { const v = h.nut[d], o = nut[d] || {}, pr = {}; for (const g in v) if (v[g] !== o[g]) pr[FOOD[g]] = W.num(v[g]); nut[d] = { ...o, ...v }; if (Object.keys(pr).length) jobs.push([nutRows[d]?.id, nutRows[d] ? pr : { Name: W.title("Apple Health"), Type: W.sel("Nutrition"), Date: W.date(d), ...pr }]); }
   for (const d in h.weights) {
@@ -213,6 +215,6 @@ async function main() {
       if (r ? Object.keys(pr).length : true) { const made = await save(r?.id, r ? pr : { Type: W.sel(TYPE[k]), ...pr, ...(k === "targets" ? { Name: W.title(x.ref ? "Refeed day target" : "Normal day target") } : {}) }); if (!r) map[id] = made; }
     }
   } finally { await gistFiles({}); }                                // remembers which rows were made, even after a failure
-  console.log(`${found ? "Synced" : "Created the Fitness data"}: ${Object.keys(app.days).length} days, ${Object.keys(nut).length} food days, ${Object.keys(weights).length} weights, ${Object.keys(wo).length} workouts. Notion rows: ${n.made} added, ${n.changed} updated.`);
+  console.log(`${found ? "Synced" : "Created the Fitness data"}: ${Object.keys(app.days).length} days, ${Object.keys(nut).length} food days, ${Object.keys(weights).length} weights, ${Object.keys(wo).length} workouts, ${sam.length} sessions to do. Notion rows: ${n.made} added, ${n.changed} updated.`);
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) main().catch((e) => { console.log(e.safe ? e.message : "Failed: " + e.name); process.exit(1); });
