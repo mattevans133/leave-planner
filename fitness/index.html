@@ -180,7 +180,7 @@ function takePlans(W){plans={};for(const d in W||{}){if(!/^\d{4}-\d\d-\d\d$/.tes
 const planned=d=>plans[d]||([0,6].includes(D(d).getDay())?[{k:'sam',name:'Sam: main',more:'your usual weekend session'}]:[]);
 const prow=(p,b)=>`<div class="pr"><span><b>${esc(p.name)}</b>${p.more?`<small>${esc(p.more)}</small>`:''}</span>${b||''}</div>`;
 // Which session a watch workout most likely was. A gym session takes its name from that day's plan
-function guess(w,d){const t=w.t,wkend=[0,6].includes(D(d).getDay());if(w.m&&w.m<10)return null;return /run|treadmill|indoor cycl|spin/i.test(t)?'run':/cycl|bik/i.test(t)?wkend?'fun':'commute':/swim|paddl|surf/i.test(t)?'fun':/strength|interval|hiit|cross.?train|functional|core|mixed|crossfit/i.test(t)?planned(d).find(p=>['sam','samx','motion','other'].includes(p.k))?.k||(wkend?'sam':'motion'):null}
+function guess(w,d){const t=w.t,wkend=[0,6].includes(D(d).getDay());if(w.m&&w.m<10)return null;return /run|treadmill|indoor cycl|spin/i.test(t)?'run':/cycl|bik/i.test(t)?planned(d).find(p=>['run','commute','fun'].includes(p.k))?.k||(wkend?'fun':w.at<'09:30'||w.at>='16:00'?'commute':'run'):/swim|paddl|surf/i.test(t)?'fun':/strength|interval|hiit|cross.?train|functional|core|mixed|crossfit/i.test(t)?planned(d).find(p=>['sam','samx','motion','other'].includes(p.k))?.k||(wkend?'sam':'motion'):null}
 const watch=w=>`${w.m?w.m+' min ':''}at ${w.at}`;
 function plan(){const got={};for(const w of wo[date]||[]){const k=guess(w,date);if(k&&!$('s-'+k).checked)(got[k]??=[]).push(w)}const v=planned(date).filter(p=>!$('s-'+p.k).checked&&!got[p.k]);$('pl').hidden=!v.length&&!Object.keys(got).length;$('pl').innerHTML=Object.entries(got).map(([k,l])=>`<div class="pr"><div><b>${esc(K2L[k])}</b><small>${esc('From your watch: '+l.map(w=>w.t+', '+watch(w)).join('; '))}</small></div><button type="button" data-did="${k}">Add</button></div>`).join('')+v.map(p=>prow(p,`<button type="button" data-did="${p.k}">Did it</button>`)).join('');
  const t=today(),ds=[...Array(7)].map((_,i)=>add(t,i));$('cu').innerHTML=ds.map(d=>`<small><b>${d===t?'Today':esc(nice(d))}</b>${ag.rota?` · ${esc(dayPlan(d).say)}`:''}</small>`+planned(d).map(p=>prow(p)).join('')).join('');
@@ -210,6 +210,8 @@ function parseHealth(text) {
   const minutes = (s) => {
     const c = s.match(/^(\d+):(\d\d)(?::(\d\d))?$/);
     if (c) return Math.round(c[3] ? +c[1] * 60 + +c[2] : +c[1]);
+    s = s.replace(/,(?=\d{3})/g, "");
+    if (/^[\d.]+\s*s/i.test(s)) return Math.round(parseFloat(s) / 60);   // "2,440.342 secs"
     const h = s.match(/([\d.]+)\s*h/i), m = s.match(/([\d.]+)\s*m/i);
     if (h || m) return Math.round((h ? +h[1] * 60 : 0) + (m ? +m[1] : 0));
     const n = parseFloat(s.replace(/,(?=\d{3})/g, "").replace(",", "."));
