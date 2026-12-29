@@ -36,6 +36,7 @@ nav a{flex:1;max-width:160px;display:grid;place-items:center;align-content:cente
 .week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--soft)}.week i{display:block;width:24px;height:24px;border-radius:50%;background:var(--fill);margin:0 auto 4px}.week .on{background:var(--blue)}.week .later{opacity:.5}#min{margin:12px 0 0;font-size:13px;color:var(--soft)}
 #now{margin-top:-12px}#now p{background:var(--card);border-radius:18px;padding:13px 16px;font-size:14px}
 </style>
+<button id="up" type="button" hidden style="display:none;width:100%;margin-top:10px">New version ready. Tap to update.</button>
 <section id="con" class="card" hidden style="margin-top:14px"><h2>Connect this device</h2><p class="soft">Paste your GitHub key, the same one Planner uses. It stays on this device only.</p><form id="cn"><label class="lab" for="tok">GitHub key</label><input id="tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required><button class="main" id="cgo" style="margin-top:10px">Connect</button></form><p id="cm" role="status" style="margin:8px 0 0"></p></section>
 <header>
 <div class="top"><h1>Fitness</h1><span id="left"></span></div>
@@ -154,6 +155,7 @@ nav a{font-size:10px}@media(max-width:340px){#f .two{display:block}}
 #agH{font-size:19px;font-weight:600;letter-spacing:-.02em;margin:0 0 6px;line-height:1.25}#agL:empty,#agP:empty,#agN:empty{display:none}#agL{margin:0 0 7px}#agL div{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:3px 0;font-size:13px}#agL b{font-weight:500;color:var(--soft);font-variant-numeric:tabular-nums}#agP{margin:0;padding:8px 0 0;border-top:1px solid #ffffff1f;font-size:13px}#agP a{color:#a9c0ff}#agN{margin:7px 0 0;font-size:11px;color:var(--soft)}
 #low{margin:8px 0 0;padding:8px 10px;border-radius:9px;font-size:12px;background:light-dark(#fff3d6,#3a2c0c);color:light-dark(#6b4700,#ffd98a)}#samL a{color:inherit;text-decoration-color:var(--soft)}#samL .pr{padding:5px 0}
 #wkc{margin-top:10px;padding:11px 13px}.week i{display:grid;place-items:center;width:22px;height:22px;font:600 11px/1 system-ui;font-style:normal;color:#fff}.week .f{display:block;width:5px;height:5px;border-radius:50%;margin:4px auto 0;background:transparent}.week .f.y{background:light-dark(#1b9a59,#3ccb82)}.week .now{color:var(--ink);font-weight:600}#nowT{margin:6px 0 0;font-size:12px}#cu>small{display:block;margin-top:10px}#cu>small:first-child{margin-top:0}#cu .pr{padding:3px 0}#wtN{margin-top:6px}
+#up:not([hidden]){display:block!important}
 </style>
 <script>
 {
@@ -437,6 +439,12 @@ let sure=0;$('sout').onclick=()=>{const w=base&&canon(st)!==canon(base);if(w&&Da
  try{for(const k of['token','state','base','health','ids','plans','at','ag','desk','draft'])localStorage.removeItem('fit-'+k)}catch(e){}location.hash='today';location.reload()};
 const dr=get('fit-draft',null);derive();ready=!!base&&!!token;lock(!ready);if(dr?.form){date=dr.date;fill(dr.form);dirty=true;say('You have an unsaved entry.')}else fill(days[date]);
 $('bd').value=$('t-start').value=today();route();head();draw();status();sync();
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Looks for a newer version each time the app opens or comes back to the front, and switches to it unless something is half-typed
+const me=[...document.querySelectorAll('script:not([src]),style')].map(e=>e.textContent),halfway=()=>dirty||pd||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
+async function update(){if(!navigator.serviceWorker?.controller)return;try{const r=await fetch('./',{cache:'no-cache',headers:{'x-fresh':'1'}});if(!r.ok)return;const t=await r.text();if(!t.includes('id="v-today"')||me.every(x=>t.includes(x)))return;
+ const c=await caches.open('fitness-v1');await c.put('./',new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}}));let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;if(sessionStorage.getItem('fit-up')===String(h))return;
+ const go=()=>{sessionStorage.setItem('fit-up',String(h));location.reload()};if(halfway()){$('up').hidden=false;$('up').onclick=go}else go()}catch(e){}}
+if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').then(()=>update()).catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
 }
 </script></body></html>
