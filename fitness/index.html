@@ -119,6 +119,7 @@ ul{list-style:none;margin:14px 0 0}#bl,#hist,#blocks{padding-block:2px}li{paddin
 <section><h2 id="pgT">Plan on a page</h2><div class="card"><div id="pg"></div>
 <details><summary>Edit this page</summary><form id="pf"><div><label class="lab" for="p-title">Title</label><input id="p-title" maxlength="60"></div><div><label class="lab" for="p-text">One point per line, as “Heading: text”</label><textarea id="p-text" rows="5" maxlength="3000"></textarea></div><div><label class="lab" for="p-review">Review date</label><input id="p-review" type="date"></div><div><label class="lab" for="p-talk">Link to your Claude chat, if you use one</label><input id="p-talk" type="url" placeholder="https://claude.ai/…"></div><button class="main" id="psave" disabled>Save page</button></form></details><p id="pmsg" role="status" style="margin:8px 0 0"></p></div></section>
 <section><h2>Sync</h2><div class="card"><p id="sy" role="status"></p><div class="row"><button id="snow" type="button">Sync now</button><button id="sout" type="button">Disconnect this device</button></div></div></section>
+<section><h2>iPhone Shortcut</h2><div class="card"><p class="soft" id="apT"></p><div class="row"><button id="apA" type="button">Copy address</button><button id="apM" type="button">Copy message</button></div></div></section>
 <section><h2>Meetings from your Mac</h2><div class="card"><p id="dkT" class="soft" role="status"></p><form id="dkF"><label class="lab" for="dkC">Phone code, from your dashboard’s settings</label><input id="dkC" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required><div class="row"><button>Show busy times</button></div></form><button id="dkO" type="button" hidden>Turn off on this device</button></div></section>
 <style>li .r button{flex:none}#pg p:last-child{margin-bottom:4px}#v-plan .card summary{min-height:40px;display:flex;align-items:center;color:var(--tint);font-weight:600;cursor:pointer}#v-plan .card summary::-webkit-details-marker{display:none}#pf{display:grid;gap:11px}#pmsg:empty{display:none}</style></div>
 </main>
@@ -178,10 +179,13 @@ function takePlans(W){plans={};for(const d in W||{}){if(!/^\d{4}-\d\d-\d\d$/.tes
  (plans[d]??=[]).push({k:main?'sam':ty==='sam'?'samx':ty==='motion'?'motion':/commute/i.test(n)?'commute':/\b(run|running|turbo|zwift|z2|zone ?2)\b/i.test(n)?'run':/\b(ride|swim)\b/i.test(n)?'fun':'other',name:main?'Sam: main':PT[ty]||'Workout',more:[own?'':main?PT[ty]:n,PW[w]].filter(Boolean).join(', ')})}}}
 const planned=d=>plans[d]||([0,6].includes(D(d).getDay())?[{k:'sam',name:'Sam: main',more:'your usual weekend session'}]:[]);
 const prow=(p,b)=>`<div class="pr"><span><b>${esc(p.name)}</b>${p.more?`<small>${esc(p.more)}</small>`:''}</span>${b||''}</div>`;
-function plan(){const v=planned(date).filter(p=>!$('s-'+p.k).checked);$('pl').hidden=!v.length;$('pl').innerHTML=v.map(p=>prow(p,`<button type="button" data-did="${p.k}">Did it</button>`)).join('');
+// Which session a watch workout most likely was. A gym session takes its name from that day's plan
+function guess(w,d){const t=w.t,wkend=[0,6].includes(D(d).getDay());if(w.m&&w.m<10)return null;return /run|treadmill|indoor cycl|spin/i.test(t)?'run':/cycl|bik/i.test(t)?wkend?'fun':'commute':/swim|paddl|surf/i.test(t)?'fun':/strength|interval|hiit|cross.?train|functional|core|mixed|crossfit/i.test(t)?planned(d).find(p=>['sam','samx','motion','other'].includes(p.k))?.k||(wkend?'sam':'motion'):null}
+const watch=w=>`${w.m?w.m+' min ':''}at ${w.at}`;
+function plan(){const got={};for(const w of wo[date]||[]){const k=guess(w,date);if(k&&!$('s-'+k).checked)(got[k]??=[]).push(w)}const v=planned(date).filter(p=>!$('s-'+p.k).checked&&!got[p.k]);$('pl').hidden=!v.length&&!Object.keys(got).length;$('pl').innerHTML=Object.entries(got).map(([k,l])=>`<div class="pr"><div><b>${esc(K2L[k])}</b><small>${esc('From your watch: '+l.map(w=>w.t+', '+watch(w)).join('; '))}</small></div><button type="button" data-did="${k}">Add</button></div>`).join('')+v.map(p=>prow(p,`<button type="button" data-did="${p.k}">Did it</button>`)).join('');
  const t=today(),ds=[...Array(7)].map((_,i)=>add(t,i));$('cu').innerHTML=ds.map(d=>`<small><b>${d===t?'Today':esc(nice(d))}</b>${ag.rota?` · ${esc(dayPlan(d).say)}`:''}</small>`+planned(d).map(p=>prow(p)).join('')).join('');
  $('cuN').textContent=planAt?`From Planner, checked ${new Date(planAt).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})}. Change plans there.`:'Planner hasn’t been read yet, so this shows your usual weekend sessions.'}
-let nut={},live={},synced='',tgts=[];
+let nut={},live={},synced='',tgts=[],wo={};
 // One refeed a week (Mon to Sun): the day marked for it, otherwise Saturday. skip = work it out as if that day had no mark
 const isRefeed=(d,skip)=>{const mon=add(d,-((D(d).getDay()+6)%7)),yes=[...Array(7)].map((_,i)=>add(mon,i)).filter(x=>x!==skip&&days[x]?.refeed==='yes');return yes.length?d===yes.at(-1):D(d).getDay()===6&&(d===skip||days[d]?.refeed!=='no')};
 const pickT=(d,ref)=>tgts.filter(t=>t.start<=d&&t.ref===ref).sort((a,b)=>a.start<b.start?1:-1)[0],tgt=d=>isRefeed(d)&&pickT(d,true)||pickT(d,false);
@@ -197,6 +201,58 @@ function eat(){const o=foodAvg(),ts=[...Array(7)].map((_,i)=>add(today(),-1-i)).
  const wk=[...Array(7)].map((_,i)=>add(today(),-1-i)).map(d=>[food(d),tgt(d)]).filter(([v,t])=>v?.k&&t);
  $('adh').textContent=wk.length?`On target: calories ${wk.filter(x=>hitK(...x)).length} of ${wk.length} days, protein ${wk.filter(x=>hitP(...x)).length} of ${wk.length}. That means calories within 10%, and at least 90% of the protein.`:'Add Holly’s targets under Plan to see how closely you’re hitting them.';
  $('nutT').textContent=date===today()&&n?.k?`So far today: ${say1(n.k)} kcal${n.p?`, ${say1(n.p)}g protein`:''}.`:''}
+// ---- Apple Health, sent straight from the iPhone Shortcut (apple.txt). The same code is in scripts/fitness_sync.mjs: keep the two the same ----
+function parseHealth(text) {
+  const weights = {}, all = {}, workouts = {};
+  let synced = String(text).match(/T:\s*(\d{4}-\d\d-\d\d)/i)?.[1] || "";
+  const raw = (t) => t.split(/[\/\n]/).map((x) => x.trim()), split = (t) => raw(t).filter(Boolean), day = (d) => /^\d{4}-\d\d-\d\d$/.test(d);
+  // Shortcuts writes a duration in several styles: 0:45:10, 45:10, "45 min", "1 hr 5 min", or plain seconds
+  const minutes = (s) => {
+    const c = s.match(/^(\d+):(\d\d)(?::(\d\d))?$/);
+    if (c) return Math.round(c[3] ? +c[1] * 60 + +c[2] : +c[1]);
+    const h = s.match(/([\d.]+)\s*h/i), m = s.match(/([\d.]+)\s*m/i);
+    if (h || m) return Math.round((h ? +h[1] * 60 : 0) + (m ? +m[1] : 0));
+    const n = parseFloat(s.replace(/,(?=\d{3})/g, "").replace(",", "."));
+    return isFinite(n) ? Math.round(n >= 300 ? n / 60 : n) : 0;
+  };
+  for (const seg of String(text).split(";")) {
+    const x = seg.match(/^\s*X:([^|]*)\|([^|]*)\|(.*)$/is);
+    if (x) {                                                        // X:<start times>|<types>|<durations>
+      const [ds, ts, us] = [x[1], x[2], x[3]].map(raw);
+      if (ds.length === ts.length && ds.length === us.length) ds.forEach((d, i) => {
+        const p = d.match(/^(\d{4}-\d\d-\d\d)[ T,]+(\d\d?)[:.](\d\d)\s*([ap]m)?/i);
+        if (!p || !ts[i]) return;
+        const hr = p[4] ? (+p[2] % 12) + (/p/i.test(p[4]) ? 12 : 0) : +p[2];
+        workouts[p[1] + " " + String(hr).padStart(2, "0") + ":" + p[3]] = { t: ts[i].slice(0, 40), m: minutes(us[i]) };
+      });
+      continue;
+    }
+    const m = seg.match(/^\s*([WKPCF]):([^|]*)\|(.*)$/is);
+    if (!m) continue;
+    const g = m[1].toLowerCase(), ds = split(m[2]), vs = split(m[3]);
+    if (ds.length !== vs.length) continue;                        // lists that don't line up are ignored, never guessed
+    ds.forEach((d, i) => {
+      const v = parseFloat(vs[i].replace(/,(?=\d{3})/g, "").replace(",", "."));
+      if (!day(d) || !isFinite(v)) return;
+      if (g === "w") { if (v >= 40 && v <= 200) weights[d] = Math.round(v * 10) / 10; }   // keeps the day's earliest reading
+      else if (v > 0) (all[d] ??= {})[g] = (all[d][g] || 0) + v;   // a missing or zero day is "not logged"
+    });
+  }
+  synced ||= Object.keys(all).sort().at(-1) || "";
+  const nut = {}; let live = null;
+  for (const d in all) {
+    for (const g in all[d]) all[d][g] = Math.round(all[d][g]);
+    if (d === synced) live = all[d];                               // the sync day is still being logged
+    else if (d < synced && d >= add(synced, -12)) nut[d] = all[d]; // the oldest day of the window may be cut short
+  }
+  return { synced, weights, nut, live, workouts };
+}
+// Workouts already kept, brought up to date with the latest fortnight (one deleted in Apple Health goes too)
+function keepWorkouts(old, a) {
+  const o = { ...old };
+  if (Object.keys(a.workouts).length) for (const k in o) if (k.slice(0, 10) >= add(a.synced, -12) && k.slice(0, 10) <= a.synced) delete o[k];
+  return Object.fromEntries(Object.entries({ ...o, ...a.workouts }).sort(([x], [y]) => (x < y ? -1 : 1)));
+}
 // ---- Storage ----
 // Everything is saved on this device first, then kept in step with a secret GitHub gist.
 // fitness.json is written by this app; health.json is written only by the scheduled job (food, weight, takeaways).
@@ -210,7 +266,9 @@ function merge(b,m,t){if(obj(m)&&obj(t)){const o={};for(const k of new Set([...O
 function putDay(d,v){const o={...st.days[d]};for(const k in v){if(k==='sessions'?v[k].length:v[k])o[k]=v[k];else delete o[k]}st.days[d]=o}
 function derive(){days={};for(const d in st.days)days[d]={sessions:[],food:null,feel:null,win:'',block:'',kg:null,photo:false,refeed:null,...st.days[d],date:d,take:''};
  for(const d in health.takes||{})(days[d]??={date:d,sessions:[]}).take=health.takes[d];
- const L=k=>Object.entries(st[k]||{}).map(([id,x])=>({...x,id}));bench=L('pbs');blocks=L('blocks');tgts=L('targets');nut=health.nut||{};synced=health.synced||'';live=health.live?{[synced]:health.live}:{};weighs=Object.entries(health.weights||{}).map(([date,kg])=>({date,kg}));planAt=pw.at||'';takePlans(pw.w)}
+ const L=k=>Object.entries(st[k]||{}).map(([id,x])=>({...x,id}));bench=L('pbs');blocks=L('blocks');tgts=L('targets');nut=health.nut||{};synced=health.synced||'';live=health.live?{[synced]:health.live}:{};weighs=Object.entries(health.weights||{}).map(([date,kg])=>({date,kg}));const A=parseHealth(health.apple||'');wo={};
+ if(A.synced&&A.synced>=synced){nut={...nut};for(const d in A.nut)nut[d]={...nut[d],...A.nut[d]};synced=A.synced;live=A.live?{[synced]:A.live}:{};const w=Object.fromEntries(weighs.map(x=>[x.date,x.kg]));for(const d in A.weights)if(!w[d]||d>=add(synced,-12))w[d]=A.weights[d];weighs=Object.entries(w).map(([date,kg])=>({date,kg}))}
+ const all=A.synced?keepWorkouts(health.wo,A):health.wo||{};for(const k in all)(wo[k.slice(0,10)]??=[]).push({at:k.slice(11),...all[k]});planAt=pw.at||'';takePlans(pw.w)}
 // ---- Agenda: when he's busy and free. Rota and job plan come from Planner's store; meetings are kept as times only, never titles
 const BH={'2026-12-25':1,'2026-12-28':1,'2027-01-01':1,'2027-03-26':1,'2027-03-29':1,'2027-05-03':1,'2027-05-31':1,'2027-08-30':1,'2027-12-27':1,'2027-12-28':1,'2028-01-03':1,'2028-04-14':1,'2028-04-17':1,'2028-05-01':1,'2028-05-29':1,'2028-08-28':1,'2028-12-25':1,'2028-12-26':1},mins=t=>{const m=/^(\d\d?):(\d\d)$/.exec(t||'');return m?+m[1]*60+ +m[2]:null},hm=n=>String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0'),SLOT=[['Morning',480,780],['Afternoon',780,1080],['Evening',1080,1260]];
 let ag=get('fit-ag',{}),dkKey='',dkErr='';try{dkKey=localStorage.getItem('fit-desk')||''}catch(e){}
@@ -246,7 +304,7 @@ function agenda(){const t=today(),has=!!ag.rota,{rows,say,late}=dayPlan(t),pl=pl
  $('agL').innerHTML=has?rows.map(x=>`<div><b>${esc(x.w)}</b><span>${esc(x.t)}</span></div>`).join('')||'<div style="display:block">Nothing on your rota'+(ag.desk?' or in meetings.':'.')+'</div>':'';
  $('agP').innerHTML=!has?'':(pl.length?'Planned: '+pl.map(p=>esc(p.name+(p.more?', '+p.more:''))).join('; ')+'. ':planned(t).length?'Planned session done. ':'No session planned. ')+`<a href="../#day=${t}" target="_blank" rel="noopener">${pl.length?'Change':'Add'} in Planner</a>`;
  $('agN').textContent=!has?'':[ag.rota.at&&'Rota '+when(ag.rota.at),ag.desk?'meetings '+when(ag.desk.at)+(Date.now()-ag.desk.at>18*36e5?' (open your dashboard to refresh)':''):'meetings not included'].filter(Boolean).join(' · ');
- $('dkF').hidden=!!dkKey&&!dkErr;$('dkO').hidden=!dkKey;$('dkT').textContent=dkErr||(dkKey?ag.desk?'On. Only the times are kept here, never the titles. Updated '+when(ag.desk.at)+'.':'On, waiting for the next sync.':'Adds your meeting times to Today, so you can see when you’re free. Titles are never shown or kept.')}
+ {const A=parseHealth(health.apple||''),n=Object.keys(A.workouts).length;$('apT').textContent=A.synced?`Your iPhone last sent data on ${nice(A.synced)}${n?`, with ${n} ${n===1?'workout':'workouts'} from the last 14 days`:''}.`:'Sends food, weight and workouts straight from your iPhone. The buttons copy what the Shortcut needs.'}$('dkF').hidden=!!dkKey&&!dkErr;$('dkO').hidden=!dkKey;$('dkT').textContent=dkErr||(dkKey?ag.desk?'On. Only the times are kept here, never the titles. Updated '+when(ag.desk.at)+'.':'On, waiting for the next sync.':'Adds your meeting times to Today, so you can see when you’re free. Titles are never shown or kept.')}
 const GF='fitness.json',GH='health.json',GP='leave-planner.json';
 async function api(method,path,body){let r;try{r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)})}catch(e){throw Error('No connection to GitHub just now.')}
  if(!r.ok)throw Object.assign(Error(r.status===401?'GitHub didn’t accept the key. Check it, or make a new one, then connect again.':r.status===404?'The Fitness data wasn’t found on GitHub.':r.status===403||r.status===429?'GitHub is busy. Try again in a few minutes.':'GitHub had a problem ('+r.status+').'),{status:r.status});return r.json()}
@@ -257,7 +315,7 @@ async function run(){if(!token)return;const was=canon([st,health,pw.w,ag]);syncE
  try{await find();
   for(let i=0;i<3;i++){let g;try{g=await api('GET','/gists/'+ids.f)}catch(e){if(e.status===404){ids={};set('fit-ids',null)}throw e}
    const o=file(g,GF);if(!obj(o)||!obj(o.days))throw Error('The Fitness file on GitHub looks damaged, so nothing was changed.');
-   const h=file(g,GH);if(obj(h)){health=h;set('fit-health',h)}
+   const h=file(g,GH);{const ap=g.files?.['apple.txt'];health={...(obj(h)?h:health),apple:ap&&!ap.truncated?ap.content:''};set('fit-health',health)}
    st={...blank(),...merge(base||{},st,o)};base=o;keep();set('fit-base',base);
    if(canon(st)===canon(base))break;
    const sent=JSON.stringify(st);await api('PATCH','/gists/'+ids.f,{files:{[GF]:{content:sent}}});base=JSON.parse(sent);set('fit-base',base);if(canon(st)===canon(base))break}
@@ -322,12 +380,12 @@ const LF=[['all','All'],['sess','Sessions'],['food','Food'],['kg','Weight'],['no
 $('lf').innerHTML=LF.map(([k,t])=>`<label><input type="radio" name="lf" id="lf-${k}" value="${k}"${k==='all'?' checked':''}><span>${t}</span></label>`).join('');
 function hist(){week();const q=$('q').value.trim().toLowerCase(),t=today(),nm=k=>K2L[k]||k,w=Object.fromEntries(kgs().map(x=>[x.date,x.kg]));
  $('syncN').textContent=!synced?'No Apple Health data yet.':synced===t?'Apple Health is up to date as of today.':`Apple Health last arrived on ${nice(synced)}.`;
- const all=[...new Set([...Object.keys(days),...Object.keys(nut),...Object.keys(live),...Object.keys(w),...bench.map(b=>b.date)])].filter(d=>d<=t).sort().reverse().map(d=>{const e=days[d],f=d===t?(synced===t?live[d]:null):food(d);return{d,e,f:f?.k?f:null,kg:w[d],pb:bench.filter(b=>b.date===d),note:!!(e&&(e.win||e.block||e.take))}})
-  .filter(x=>x.e||x.f||x.kg||x.pb.length).filter(x=>lf==='all'||lf==='sess'&&x.e?.sessions?.length||lf==='food'&&x.f||lf==='kg'&&x.kg||lf==='note'&&x.note||lf==='pb'&&x.pb.length)
-  .filter(x=>!q||[nice(x.d),x.e?.win,x.e?.block,x.e?.take,...(x.e?.sessions||[]).map(nm),...x.pb.map(b=>b.name+' '+b.score)].join(' ').toLowerCase().includes(q));
+ const all=[...new Set([...Object.keys(days),...Object.keys(nut),...Object.keys(live),...Object.keys(w),...bench.map(b=>b.date),...Object.keys(wo)])].filter(d=>d<=t).sort().reverse().map(d=>{const e=days[d],f=d===t?(synced===t?live[d]:null):food(d);return{d,e,f:f?.k?f:null,kg:w[d],pb:bench.filter(b=>b.date===d),note:!!(e&&(e.win||e.block||e.take))}})
+  .filter(x=>x.e||x.f||x.kg||x.pb.length||wo[x.d]).filter(x=>lf==='all'||lf==='sess'&&(x.e?.sessions?.length||wo[x.d])||lf==='food'&&x.f||lf==='kg'&&x.kg||lf==='note'&&x.note||lf==='pb'&&x.pb.length)
+  .filter(x=>!q||[nice(x.d),x.e?.win,x.e?.block,x.e?.take,...(x.e?.sessions||[]).map(nm),...(wo[x.d]||[]).map(w=>w.t),...x.pb.map(b=>b.name+' '+b.score)].join(' ').toLowerCase().includes(q));
  const on=k=>lf==='all'||lf===k;
- $('hist').innerHTML=all.slice(0,shown).map(({d,e,f,kg,pb,note})=>{const T=tgt(d),k=hitK(f,T),p=hitP(f,T),bits=[on('sess')&&e&&(e.sessions?.length?e.sessions.map(nm).join(', '):(e.feel||e.food||e.win||e.block)&&'Rest day'),on('sess')&&e?.feel&&'feeling '+e.feel+'/5',on('kg')&&kg&&kg+'kg',on('food')&&f&&pickT(d,true)&&isRefeed(d)&&'refeed day',on('food')&&e?.food&&(e.food==='yes'?'food logged first':'food not logged first')].filter(Boolean);
-  return `<li><div class="r"><b>${esc(nice(d))}</b><button type="button" data-edit="${esc(d)}" aria-label="${e?'Edit':'Add an entry for'} ${esc(nice(d))}">${e?'Edit':'Add'}</button></div>${bits.length?`<small>${esc(bits.join(' · '))}</small>`:''}${on('food')&&f?`<div class="fd">${N.map(([g,l,u])=>`<span><b>${f[g]!=null?say1(f[g])+u:'–'}</b>${l}${T?.[g]?`<br>of ${say1(T[g])}${u}`:''}</span>`).join('')}</div><div class="fs"><span>${d===t?'<small>So far today</small>':k===null&&p===null?'':`<small>${[k!==null&&(k?'<span class="hit">Calories on target</span>':f.k>T.k?'Calories over':'Calories under'),p!==null&&(p?'<span class="hit">Protein on target</span>':'Protein under')].filter(Boolean).join(' · ')}</small>`}</span><button type="button" class="cp" data-copy="${esc(d)}" aria-label="Copy macros for ${esc(nice(d))}">Copy macros</button></div>`:''}${on('pb')?pb.map(b=>`<p><b>${esc(b.name)}</b>: ${esc(b.score)}</p>`).join(''):''}${on('note')&&note?[['Win',e.win],['In the way',e.block],['Takeaway',e.take]].filter(x=>x[1]).map(([a,b])=>`<p>${a}: ${esc(b)}</p>`).join(''):''}</li>`}).join('')||`<li class="soft">${q||lf!=='all'?'Nothing matches that.':'Nothing yet.'}</li>`;
+ $('hist').innerHTML=all.slice(0,shown).map(({d,e,f,kg,pb,note})=>{const T=tgt(d),k=hitK(f,T),p=hitP(f,T),bits=[on('sess')&&e&&(e.sessions?.length?e.sessions.map(nm).join(', '):(e.feel||e.food||e.win||e.block)&&!wo[d]&&'Rest day'),on('sess')&&e?.feel&&'feeling '+e.feel+'/5',on('kg')&&kg&&kg+'kg',on('food')&&f&&pickT(d,true)&&isRefeed(d)&&'refeed day',on('food')&&e?.food&&(e.food==='yes'?'food logged first':'food not logged first')].filter(Boolean);
+  return `<li><div class="r"><b>${esc(nice(d))}</b><button type="button" data-edit="${esc(d)}" aria-label="${e?'Edit':'Add an entry for'} ${esc(nice(d))}">${e?'Edit':'Add'}</button></div>${bits.length?`<small>${esc(bits.join(' · '))}</small>`:''}${on('sess')&&wo[d]?`<small style="display:block">Watch: ${esc(wo[d].map(w=>w.t+' '+watch(w)).join('; '))}</small>`:''}${on('food')&&f?`<div class="fd">${N.map(([g,l,u])=>`<span><b>${f[g]!=null?say1(f[g])+u:'–'}</b>${l}${T?.[g]?`<br>of ${say1(T[g])}${u}`:''}</span>`).join('')}</div><div class="fs"><span>${d===t?'<small>So far today</small>':k===null&&p===null?'':`<small>${[k!==null&&(k?'<span class="hit">Calories on target</span>':f.k>T.k?'Calories over':'Calories under'),p!==null&&(p?'<span class="hit">Protein on target</span>':'Protein under')].filter(Boolean).join(' · ')}</small>`}</span><button type="button" class="cp" data-copy="${esc(d)}" aria-label="Copy macros for ${esc(nice(d))}">Copy macros</button></div>`:''}${on('pb')?pb.map(b=>`<p><b>${esc(b.name)}</b>: ${esc(b.score)}</p>`).join(''):''}${on('note')&&note?[['Win',e.win],['In the way',e.block],['Takeaway',e.take]].filter(x=>x[1]).map(([a,b])=>`<p>${a}: ${esc(b)}</p>`).join(''):''}</li>`}).join('')||`<li class="soft">${q||lf!=='all'?'Nothing matches that.':'Nothing yet.'}</li>`;
  $('more').hidden=all.length<=shown}
 $('pl').onclick=e=>{const k=e.target.dataset.did;if(!k)return;$('s-'+k).checked=true;$('f').dispatchEvent(new Event('input'))};
 $('f').addEventListener('input',()=>{plan();dirty=true;draft({date,form:read()});if(ready)say('Not saved yet.')});$('f').addEventListener('submit',e=>{e.preventDefault();save()});
@@ -359,6 +417,7 @@ $('cn').onsubmit=async e=>{e.preventDefault();token=$('tok').value.trim();ids={}
 $('dkF').onsubmit=async e=>{e.preventDefault();const v=$('dkC').value.trim();if(!/^[A-Za-z0-9+\/]{43}=$/.test(v)){$('dkT').textContent='That doesn’t look like a phone code. Copy it again from the dashboard.';return}dkKey=v;try{localStorage.setItem('fit-desk',v)}catch(x){}$('dkC').value='';$('dkT').textContent='Checking…';await sync();agenda()};
 $('dkO').onclick=()=>{dkKey='';dkErr='';ag.desk=null;set('fit-ag',ag);try{localStorage.removeItem('fit-desk')}catch(e){}agenda()};
 setInterval(()=>{if(document.hidden)return;if(today()!==seen)document.dispatchEvent(new Event('visibilitychange'));else agenda()},6e4);
+const apN=$('apT');for(const[i,f,l]of[['apA',()=>ids.f?'https://api.github.com/gists/'+ids.f:'','Copy address'],['apM',()=>'{"files":{"apple.txt":{"content":"COMBINED"}}}','Copy message']])$(i).onclick=async()=>{const t=f();if(!t)return;const ok=await copy(t);$(i).textContent=ok?'Copied':t;if(ok)setTimeout(()=>$(i).textContent=l,2000)};
 $('snow').onclick=async()=>{$('sy').textContent='Syncing…';await sync();status()};
 let sure=0;$('sout').onclick=()=>{const w=base&&canon(st)!==canon(base);if(w&&Date.now()-sure>8000){sure=Date.now();$('sy').textContent='Some changes haven’t synced and would be lost. Tap again to disconnect anyway.';return}
  try{for(const k of['token','state','base','health','ids','plans','at','ag','desk','draft'])localStorage.removeItem('fit-'+k)}catch(e){}location.hash='today';location.reload()};

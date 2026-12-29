@@ -1,5 +1,6 @@
 // Keeps the Fitness app and Notion in step. Runs in GitHub Actions; no packages needed.
-//   Notion -> app:  food and weight (from the Apple Health sync row) and chat takeaways, written to health.json
+//   phone -> both:  food, weight and workouts arrive from the iPhone Shortcut in apple.txt (or, before that existed, the Apple Health sync row in Notion)
+//   Notion -> app:  the longer food and weight history, and chat takeaways, written to health.json
 //   app -> Notion:  days, PBs, blocks and targets, read from fitness.json (this job never writes that file after the first run)
 // Both files live in one secret gist, found by file name. First run: creates the gist from what Notion already holds.
 // Secrets: GIST_TOKEN (gist scope), NOTION_TOKEN (read, update and insert content; access to the Fitness database).
@@ -13,19 +14,40 @@ export const add = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).
 const isDay = (d) => /^\d{4}-\d\d-\d\d$/.test(d);
 
 // ---- Apple Health text -------------------------------------------------------------------------------
-// T:<sync day>;W:<dates>|<values>;K:...;P:...;C:...;F:...   "/" between items; weight is newest first
+// T:<sync day>;W:<dates>|<values>;K:...;P:...;C:...;F:...;X:<workout starts>|<types>|<durations>   "/" between items; weight is newest first
+// The same function is in fitness/index.html: keep the two the same
 export function parseHealth(text) {
-  const weights = {}, all = {};
+  const weights = {}, all = {}, workouts = {};
   let synced = String(text).match(/T:\s*(\d{4}-\d\d-\d\d)/i)?.[1] || "";
-  const split = (t) => t.split(/[\/\n]/).map((x) => x.trim()).filter(Boolean);
+  const raw = (t) => t.split(/[\/\n]/).map((x) => x.trim()), split = (t) => raw(t).filter(Boolean), day = (d) => /^\d{4}-\d\d-\d\d$/.test(d);
+  // Shortcuts writes a duration in several styles: 0:45:10, 45:10, "45 min", "1 hr 5 min", or plain seconds
+  const minutes = (s) => {
+    const c = s.match(/^(\d+):(\d\d)(?::(\d\d))?$/);
+    if (c) return Math.round(c[3] ? +c[1] * 60 + +c[2] : +c[1]);
+    const h = s.match(/([\d.]+)\s*h/i), m = s.match(/([\d.]+)\s*m/i);
+    if (h || m) return Math.round((h ? +h[1] * 60 : 0) + (m ? +m[1] : 0));
+    const n = parseFloat(s.replace(/,(?=\d{3})/g, "").replace(",", "."));
+    return isFinite(n) ? Math.round(n >= 300 ? n / 60 : n) : 0;
+  };
   for (const seg of String(text).split(";")) {
+    const x = seg.match(/^\s*X:([^|]*)\|([^|]*)\|(.*)$/is);
+    if (x) {                                                        // X:<start times>|<types>|<durations>
+      const [ds, ts, us] = [x[1], x[2], x[3]].map(raw);
+      if (ds.length === ts.length && ds.length === us.length) ds.forEach((d, i) => {
+        const p = d.match(/^(\d{4}-\d\d-\d\d)[ T,]+(\d\d?)[:.](\d\d)\s*([ap]m)?/i);
+        if (!p || !ts[i]) return;
+        const hr = p[4] ? (+p[2] % 12) + (/p/i.test(p[4]) ? 12 : 0) : +p[2];
+        workouts[p[1] + " " + String(hr).padStart(2, "0") + ":" + p[3]] = { t: ts[i].slice(0, 40), m: minutes(us[i]) };
+      });
+      continue;
+    }
     const m = seg.match(/^\s*([WKPCF]):([^|]*)\|(.*)$/is);
     if (!m) continue;
     const g = m[1].toLowerCase(), ds = split(m[2]), vs = split(m[3]);
     if (ds.length !== vs.length) continue;                        // lists that don't line up are ignored, never guessed
     ds.forEach((d, i) => {
       const v = parseFloat(vs[i].replace(/,(?=\d{3})/g, "").replace(",", "."));
-      if (!isDay(d) || !isFinite(v)) return;
+      if (!day(d) || !isFinite(v)) return;
       if (g === "w") { if (v >= 40 && v <= 200) weights[d] = Math.round(v * 10) / 10; }   // keeps the day's earliest reading
       else if (v > 0) (all[d] ??= {})[g] = (all[d][g] || 0) + v;   // a missing or zero day is "not logged"
     });
@@ -37,7 +59,13 @@ export function parseHealth(text) {
     if (d === synced) live = all[d];                               // the sync day is still being logged
     else if (d < synced && d >= add(synced, -12)) nut[d] = all[d]; // the oldest day of the window may be cut short
   }
-  return { synced, weights, nut, live };
+  return { synced, weights, nut, live, workouts };
+}
+// Workouts already kept, brought up to date with the latest fortnight (one deleted in Apple Health goes too)
+export function keepWorkouts(old, a) {
+  const o = { ...old };
+  if (Object.keys(a.workouts).length) for (const k in o) if (k.slice(0, 10) >= add(a.synced, -12) && k.slice(0, 10) <= a.synced) delete o[k];
+  return Object.fromEntries(Object.entries({ ...o, ...a.workouts }).sort(([x], [y]) => (x < y ? -1 : 1)));
 }
 
 // ---- Web calls ---------------------------------------------------------------------------------------
@@ -60,9 +88,11 @@ const LABEL = { sam: "Sam: main", samx: "Sam: optional", motion: "Motion", run: 
 const KEY = Object.fromEntries(Object.entries(LABEL).map(([k, v]) => [v, k]));
 const FOOD = { k: "Calories", p: "Protein g", c: "Carbs g", f: "Fat g" };
 const plain = (p) => (p?.rich_text || p?.title || []).map((x) => x.plain_text ?? x.text?.content ?? "").join("");
+// "2026-07-01T06:10:00.000+00:00" -> "2026-07-01 07:10", the clock time where the workout happened
+const local = (t) => (/T.*(Z|[+-]\d\d:\d\d)$/.test(t) ? new Date(t).toLocaleString("sv-SE", { timeZone: "Europe/London" }) : t.replace("T", " ")).slice(0, 16);
 const row = (x) => {
   const p = x.properties;
-  return { id: x.id.replace(/-/g, ""), made: x.created_time || "", type: p.Type?.select?.name, date: (p.Date?.date?.start || "").slice(0, 10), end: (p.Date?.date?.end || "").slice(0, 10), t: (n) => plain(p[n]), n: (n) => p[n]?.number ?? null, s: (n) => p[n]?.select?.name || null, m: (n) => (p[n]?.multi_select || []).map((o) => o.name), b: (n) => !!p[n]?.checkbox };
+  return { id: x.id.replace(/-/g, ""), made: x.created_time || "", type: p.Type?.select?.name, date: (p.Date?.date?.start || "").slice(0, 10), end: (p.Date?.date?.end || "").slice(0, 10), at: local(p.Date?.date?.start || ""), t: (n) => plain(p[n]), n: (n) => p[n]?.number ?? null, s: (n) => p[n]?.select?.name || null, m: (n) => (p[n]?.multi_select || []).map((o) => o.name), b: (n) => !!p[n]?.checkbox };
 };
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== "" && v !== false && !(Array.isArray(v) && !v.length)));
 const yn = (v) => (v === "Yes" ? "yes" : v === "No" ? "no" : null);
@@ -97,11 +127,11 @@ export function changes(kind, want, have) {
 // ---- Main --------------------------------------------------------------------------------------------
 async function database() {
   const r = await no("POST", "/search", { query: "Fitness", filter: { property: "object", value: "database" }, page_size: 50 });
-  return r.results.find((d) => d.properties?.["Food first"] && d.properties?.["Apple Health"])?.id;
+  return r.results.find((d) => d.properties?.["Food first"] && d.properties?.["Apple Health"]);
 }
 async function main() {
   for (const k of ["GIST_TOKEN", "NOTION_TOKEN"]) if (!process.env[k]) stop("Missing secret " + k);
-  const db = await database();
+  const base = await database(), db = base?.id;
   if (!db) {
     if (process.env.GITHUB_EVENT_NAME === "schedule") return console.log("Not set up yet: Notion hasn't shared the Fitness database. Nothing done.");
     stop("Notion hasn't shared the Fitness database with this connection. Add it in the connection's content access, then run again.");
@@ -114,10 +144,11 @@ async function main() {
 
   const list = await gh("GET", "/gists?per_page=100");
   const found = list.filter((g) => g.files?.["fitness.json"]).sort((a, b) => (a.created_at < b.created_at ? -1 : 1))[0];
-  let app, old = {}, gist = null;
+  let app, old = {}, gist = null, phone = "";
   if (found) {
     gist = await gh("GET", "/gists/" + found.id);
     const f = gist.files["fitness.json"], h = gist.files["health.json"];
+    phone = gist.files["apple.txt"]?.truncated ? "" : gist.files["apple.txt"]?.content || "";
     if (f.truncated || h?.truncated) stop("The data file is too large to read safely. Nothing done.");
     try { app = JSON.parse(f.content); old = h ? JSON.parse(h.content) : {}; } catch { stop("The data file is damaged. Nothing done."); }
     if (!app?.days) stop("The data file is damaged. Nothing done.");
@@ -129,14 +160,15 @@ async function main() {
   }
 
   // Food and weight. Notion's own rows are the history; Apple Health corrects anything still inside its window
-  const raw = rows.filter((r) => r.type === "Sync").map((r) => r.t("Apple Health")).find(Boolean) || "", h = parseHealth(raw);
+  const raw = rows.filter((r) => r.type === "Sync").map((r) => r.t("Apple Health")).find(Boolean) || "";
+  const viaNotion = parseHealth(raw), viaPhone = parseHealth(phone), h = viaPhone.synced && viaPhone.synced >= viaNotion.synced ? viaPhone : viaNotion, wo = keepWorkouts(old.wo, viaPhone);
   const n = { made: 0, changed: 0 }, map = { ...old.map }, weights = {}, nut = {};
   const save = async (id, props) => { if (id) { await no("PATCH", "/pages/" + id, { properties: props }); n.changed++; return id; } const r = await no("POST", "/pages", { parent: { database_id: db }, properties: props }, true); n.made++; return r.id.replace(/-/g, ""); };
   for (const d in nutRows) nut[d] = foodOf(nutRows[d]);
   for (const d in kgRows) if (kgRows[d].n("Weight kg")) weights[d] = kgRows[d].n("Weight kg");
   const gistFiles = async (extra) => {
     const takes = Object.fromEntries(Object.entries(dayRows).map(([d, r]) => [d, r.t("Takeaway")]).filter(([, t]) => t));
-    const next = { v: 1, synced: h.synced, live: h.live, nut, weights, takes, map };
+    const next = { v: 1, synced: h.synced, live: h.live, nut, weights, takes, wo, map };
     const files = JSON.stringify(next) === JSON.stringify(old) ? { ...extra } : { "health.json": { content: JSON.stringify(next) }, ...extra };
     if (!Object.keys(files).length) return;
     if (gist) await gh("PATCH", "/gists/" + gist.id, { files }); else gist = await gh("POST", "/gists", { description: "Fitness data", public: false, files });
@@ -150,6 +182,14 @@ async function main() {
     else if (r.t("Name") !== "Apple Health" || r.n("Weight kg") === kg || d < add(h.synced || d, -12)) continue;   // hand-entered weights are left alone
     else jobs.push([r.id, { "Weight kg": W.num(kg) }]);
     weights[d] = kg;
+  }
+  if (base.properties.Minutes) {
+    const have = Object.fromEntries(rows.filter((r) => r.type === "Workout").map((r) => [r.at, r]));
+    for (const k in wo) {
+      const x = wo[k], r = have[k], pr = { Name: W.title(x.t), Minutes: W.num(x.m || null) };
+      if (!r) jobs.push([null, { ...pr, Type: W.sel("Workout"), Date: { date: { start: k.replace(" ", "T") + ":00", time_zone: "Europe/London" } } }]);
+      else if (r.t("Name") !== x.t || (r.n("Minutes") || 0) !== (x.m || 0)) jobs.push([r.id, pr]);
+    }
   }
   // The app gets its data first, so a Notion problem can't hold it up
   await gistFiles(found ? {} : { "fitness.json": { content: JSON.stringify(app) } });
@@ -170,6 +210,6 @@ async function main() {
       if (r ? Object.keys(pr).length : true) { const made = await save(r?.id, r ? pr : { Type: W.sel(TYPE[k]), ...pr, ...(k === "targets" ? { Name: W.title(x.ref ? "Refeed day target" : "Normal day target") } : {}) }); if (!r) map[id] = made; }
     }
   } finally { await gistFiles({}); }                                // remembers which rows were made, even after a failure
-  console.log(`${found ? "Synced" : "Created the Fitness data"}: ${Object.keys(app.days).length} days, ${Object.keys(nut).length} food days, ${Object.keys(weights).length} weights. Notion rows: ${n.made} added, ${n.changed} updated.`);
+  console.log(`${found ? "Synced" : "Created the Fitness data"}: ${Object.keys(app.days).length} days, ${Object.keys(nut).length} food days, ${Object.keys(weights).length} weights, ${Object.keys(wo).length} workouts. Notion rows: ${n.made} added, ${n.changed} updated.`);
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) main().catch((e) => { console.log(e.safe ? e.message : "Failed: " + e.name); process.exit(1); });
