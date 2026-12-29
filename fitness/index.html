@@ -40,7 +40,7 @@ nav a{flex:1;max-width:160px;display:grid;place-items:center;align-content:cente
 <header>
 <div class="top"><h1>Fitness</h1><span id="left"></span></div>
 <div class="card hero"><p id="agH"></p><div id="agL"></div><p id="agP"></p><p id="agN"></p></div>
-<div class="card" id="wkc"><div class="week" id="week"></div><p id="min" aria-live="polite"></p><p id="nowT" hidden></p></div>
+<div class="card" id="wkc"><div class="week" id="week"></div><p id="min" aria-live="polite"></p><p id="nowT" hidden></p><p id="low" hidden></p></div>
 </header>
 
 <section>
@@ -109,6 +109,7 @@ ul{list-style:none;margin:14px 0 0}#bl,#hist,#blocks{padding-block:2px}li{paddin
 </style>
 <div id="v-plan" hidden>
 <section><h2>Coming up</h2><div class="card"><div id="cu"></div><p class="soft" id="cuN" style="margin:8px 0 0"></p></div></section>
+<section id="samS" hidden><h2>Sam’s sessions</h2><div class="card"><p class="soft" id="samN"></p><div id="samL"></div></div></section>
 <section><h2>Blocks</h2><p class="soft">Sam sets the training target and Holly the nutrition target. You choose one focus.</p>
 <ul id="blocks"></ul>
 <details id="bx" style="margin-top:16px"><summary style="min-height:44px;cursor:pointer;font-weight:600" id="bxT">Add a block</summary>
@@ -151,6 +152,7 @@ fieldset,#f .two>div{padding:11px 0}#f .two{display:block;margin:0}#f .two:last-
 nav a{min-height:50px;font-size:10.5px}nav svg{width:21px;height:21px}
 nav a{font-size:10px}@media(max-width:340px){#f .two{display:block}}
 #agH{font-size:19px;font-weight:600;letter-spacing:-.02em;margin:0 0 6px;line-height:1.25}#agL:empty,#agP:empty,#agN:empty{display:none}#agL{margin:0 0 7px}#agL div{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:3px 0;font-size:13px}#agL b{font-weight:500;color:var(--soft);font-variant-numeric:tabular-nums}#agP{margin:0;padding:8px 0 0;border-top:1px solid #ffffff1f;font-size:13px}#agP a{color:#a9c0ff}#agN{margin:7px 0 0;font-size:11px;color:var(--soft)}
+#low{margin:8px 0 0;padding:8px 10px;border-radius:9px;font-size:12px;background:light-dark(#fff3d6,#3a2c0c);color:light-dark(#6b4700,#ffd98a)}#samL a{color:inherit;text-decoration-color:var(--soft)}#samL .pr{padding:5px 0}
 #wkc{margin-top:10px;padding:11px 13px}.week i{display:grid;place-items:center;width:22px;height:22px;font:600 11px/1 system-ui;font-style:normal;color:#fff}.week .f{display:block;width:5px;height:5px;border-radius:50%;margin:4px auto 0;background:transparent}.week .f.y{background:light-dark(#1b9a59,#3ccb82)}.week .now{color:var(--ink);font-weight:600}#nowT{margin:6px 0 0;font-size:12px}#cu>small{display:block;margin-top:10px}#cu>small:first-child{margin-top:0}#cu .pr{padding:3px 0}#wtN{margin-top:6px}
 </style>
 <script>
@@ -177,7 +179,7 @@ const num=v=>v==null||v===''||!isFinite(v)?null:+v;
 let plans={},planAt='';const PT={motion:'Motion',home:'Home gym',ssp:'Surrey Sports Park',sam:'Sam: optional',dl:'David Lloyd',other:'Workout'},PW={pre:'before work',am:'morning',lunch:'lunchtime',pm:'afternoon',eve:'evening'};
 function takePlans(W){plans={};for(const d in W||{}){if(!/^\d{4}-\d\d-\d\d$/.test(d))continue;for(const x of typeof W[d]==='string'?[{t:'other',n:W[d]}]:W[d]||[]){const ty=x.t||'other',w=x.w||'',n=String(x.n||'').trim();if(!n&&typeof W[d]==='string')continue;const wkend=[0,6].includes(D(d).getDay()),lab=/^sam( extra)?\s*:\s*(\S.*)$/i.exec(n),own=lab?!lab[1]&&ty!=='sam':ty==='home'&&/^sam.*main/i.test(n),main=own||!lab&&wkend&&!n&&(ty==='home'||ty==='dl'); // an unlabelled weekend gym session is Sam's; "Sam: Snatch" names one of his TrueCoach sessions
  const key=main?'sam':lab||ty==='sam'?'samx':ty==='motion'?'motion':/commute/i.test(n)?'commute':/\b(run|running|turbo|zwift|z2|zone ?2)\b/i.test(n)?'run':/\b(ride|swim)\b/i.test(n)?'fun':'other';
- (plans[d]??=[]).push({k:key,name:lab?lab[2]:main?'Sam: main':PT[ty]||'Workout',more:[lab&&K2L[key],lab?(ty==='sam'||ty==='other'?'':PT[ty]):own?'':main?PT[ty]:n,PW[w]].filter(Boolean).join(', ')})}}}
+ (plans[d]??=[]).push({k:key,name:lab?lab[2]:main?'Sam: main':PT[ty]||'Workout',l:lab?n:'',more:[lab&&K2L[key],lab?(ty==='sam'||ty==='other'?'':PT[ty]):own?'':main?PT[ty]:n,PW[w]].filter(Boolean).join(', ')})}}}
 const planned=d=>plans[d]||([0,6].includes(D(d).getDay())?[{k:'sam',name:'Sam: main',more:'your usual weekend session'}]:[]);
 const prow=(p,b)=>`<div class="pr"><span><b>${esc(p.name)}</b>${p.more?`<small>${esc(p.more)}</small>`:''}</span>${b||''}</div>`;
 // Which session a watch workout most likely was. A gym session takes its name from that day's plan
@@ -303,7 +305,14 @@ function dayPlan(d){const R=ag.rota?.d?.[d]||[],M=(ag.desk?.d?.[d]||[]).slice().
  const say=!free.length?'No clear gap':free.length===1&&free[0][0]===lo&&free[0][1]===hi?(busy.length||d===today()&&lo>=1080?'Free from now':'Free all day'):'Free '+free.map(([a,b])=>b===hi?'from '+(a===lo&&d===today()&&lo>360?'now':hm(a)):a===lo?'until '+hm(b):hm(a)+'–'+hm(b)).join(', ');
  return{rows:rows.sort((a,b)=>a.s-b.s),say,late:lo>=hi-45&&d===today()}}
 const when=t=>{const x=new Date(t);return isNaN(x)?'':x.toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})};
-function agenda(){const t=today(),has=!!ag.rota,{rows,say,late}=dayPlan(t),pl=planned(t).filter(p=>!days[t]?.sessions?.includes(p.k));
+// Sam's queue: what's left once anything planned under its label and logged that day is taken off
+const nrm=x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,'');
+function queue(){const t=today(),at={},done={};for(const d of Object.keys(plans).sort())for(const p of plans[d])if(p.l){const k=nrm(p.l);if(d<=t&&days[d]?.sessions?.includes(p.k))done[k]=1;else if(d>=t)at[k]??=d}return(health.sam||[]).filter(x=>!done[nrm(x.n)]).map(x=>({...x,on:at[nrm(x.n)]||'',extra:/^sam extra/i.test(x.n)}))}
+function samList(){const has=Array.isArray(health.sam);$('samS').hidden=!has;$('low').hidden=true;if(!has)return;const q=queue(),m=q.filter(x=>!x.extra).length;
+ const low=m>3?'':(m?`Only ${m} main ${m===1?'session':'sessions'} left from Sam.`:'You’ve run out of main sessions from Sam.')+' Check TrueCoach. If there are new ones, tell Claude “update Sam’s sessions”. If not, ask Sam for more.';
+ $('low').hidden=!low;$('low').textContent=low;$('samN').textContent=`${m} main and ${q.length-m} extra still to do.`+(low?' '+low:'');
+ $('samL').innerHTML=q.map(x=>`<div class="pr"><span><b>${/^https:\/\/app\.truecoach\.co\//.test(x.l||'')?`<a href="${esc(x.l)}" target="_blank" rel="noopener">${esc(x.n)}</a>`:esc(x.n)}</b><small>${x.on?'Planned '+(x.on===today()?'today':esc(nice(x.on))):'Not planned yet'}</small></span>${x.on?'':`<button type="button" class="cp" data-lab="${esc(x.n)}">Copy label</button>`}</div>`).join('')}
+function agenda(){samList();const t=today(),has=!!ag.rota,{rows,say,late}=dayPlan(t),pl=planned(t).filter(p=>!days[t]?.sessions?.includes(p.k));
  $('agH').textContent=!has?'Your day will show here once Planner has synced':late?'That’s the day done':say;
  $('agL').innerHTML=has?rows.map(x=>`<div><b>${esc(x.w)}</b><span>${esc(x.t)}</span></div>`).join('')||'<div style="display:block">Nothing on your rota'+(ag.desk?' or in meetings.':'.')+'</div>':'';
  $('agP').innerHTML=!has?'':(pl.length?'Planned: '+pl.map(p=>esc(p.name+(p.more?', '+p.more:''))).join('; ')+'. ':planned(t).length?'Planned session done. ':'No session planned. ')+`<a href="../#day=${t}" target="_blank" rel="noopener">${pl.length?'Change':'Add'} in Planner</a>`;
@@ -323,7 +332,7 @@ async function run(){if(!token)return;const was=canon([st,health,pw.w,ag]);syncE
    st={...blank(),...merge(base||{},st,o)};base=o;keep();set('fit-base',base);
    if(canon(st)===canon(base))break;
    const sent=JSON.stringify(st);await api('PATCH','/gists/'+ids.f,{files:{[GF]:{content:sent}}});base=JSON.parse(sent);set('fit-base',base);if(canon(st)===canon(base))break}
-  if(ids.p)try{const pg=await api('GET','/gists/'+ids.p),p=file(pg,GP);let ro=null;try{ro=file(pg,'rota.json')}catch(e){}if(obj(p))ag={...ag,rota:readRota(p,ro)};const dk=await readDesk(pg.files?.['desk.json']?.content);ag.desk=dk;set('fit-ag',ag);const lo=add(today(),-14),hi=add(today(),42);if(obj(p)){pw={at:new Date().toISOString(),w:Object.fromEntries(Object.entries(p.workouts||{}).filter(([d])=>d>=lo&&d<=hi))};set('fit-plans',pw)}}catch(e){}
+  if(ids.p)try{const pg=await api('GET','/gists/'+ids.p),p=file(pg,GP);let ro=null;try{ro=file(pg,'rota.json')}catch(e){}if(obj(p))ag={...ag,rota:readRota(p,ro)};const dk=await readDesk(pg.files?.['desk.json']?.content);ag.desk=dk;set('fit-ag',ag);const lo=add(today(),-60),hi=add(today(),42);if(obj(p)){pw={at:new Date().toISOString(),w:Object.fromEntries(Object.entries(p.workouts||{}).filter(([d])=>d>=lo&&d<=hi))};set('fit-plans',pw)}}catch(e){}
   syncAt=new Date().toISOString();set('fit-at',syncAt)}
  catch(e){syncErr=e.message}
  lock(!(ready=!!base));if(canon([st,health,pw.w,ag])!==was||!shownOnce){derive();if(!dirty)fill(days[date]);head();draw();shownOnce=true}agenda();status()}
@@ -378,6 +387,7 @@ function week(){$('wt2').textContent=weekText()}
 // "Daily: P 206, C 190, F 58", for pasting into Everfit
 const macroText=d=>{const f=food(d)||{};return 'Daily: '+['p','c','f'].filter(g=>f[g]!=null).map(g=>g.toUpperCase()+' '+Math.round(f[g])).join(', ')};
 async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;top:0;opacity:0';document.body.append(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}x.remove();return ok}}
+$('samL').addEventListener('click',async e=>{const b=e.target.closest('[data-lab]');if(!b)return;const ok=await copy(b.dataset.lab);b.textContent=ok?'Copied':b.dataset.lab;if(ok)setTimeout(()=>b.textContent='Copy label',2000)});
 $('hist').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const t=macroText(b.dataset.copy),ok=await copy(t);b.textContent=ok?'Copied':t;clearTimeout(b.t);if(ok)b.t=setTimeout(()=>b.textContent='Copy macros',2000)});
 $('wc').onclick=async()=>{week();try{await navigator.clipboard.writeText(weekText());$('wm').textContent='Copied. Paste it into WhatsApp.'}catch(e){const g=getSelection(),x=document.createRange();x.selectNodeContents($('wt2'));g.removeAllRanges();g.addRange(x);$('wm').textContent='Your phone blocked copying, so the text is selected: tap and hold it, then Copy.'}};
 const LF=[['all','All'],['sess','Sessions'],['food','Food'],['kg','Weight'],['note','Notes'],['pb','PBs']];let lf='all';
