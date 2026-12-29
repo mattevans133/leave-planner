@@ -61,10 +61,11 @@ export function parseHealth(text) {
   }
   return { synced, weights, nut, live, workouts };
 }
-// Workouts already kept, brought up to date with the latest fortnight (one deleted in Apple Health goes too)
+// Workouts already kept, brought up to date with the latest list (one deleted in Apple Health goes too)
 export function keepWorkouts(old, a) {
   const o = { ...old };
-  if (Object.keys(a.workouts).length) for (const k in o) if (k.slice(0, 10) >= add(a.synced, -12) && k.slice(0, 10) <= a.synced) delete o[k];
+  const first = Object.keys(a.workouts).sort()[0];                 // the list may stop at the latest 20, so nothing older than it is touched
+  if (first) for (const k in o) if (k >= first && k.slice(0, 10) <= a.synced) delete o[k];
   return Object.fromEntries(Object.entries({ ...o, ...a.workouts }).sort(([x], [y]) => (x < y ? -1 : 1)));
 }
 

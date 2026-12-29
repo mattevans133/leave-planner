@@ -247,10 +247,11 @@ function parseHealth(text) {
   }
   return { synced, weights, nut, live, workouts };
 }
-// Workouts already kept, brought up to date with the latest fortnight (one deleted in Apple Health goes too)
+// Workouts already kept, brought up to date with the latest list (one deleted in Apple Health goes too)
 function keepWorkouts(old, a) {
   const o = { ...old };
-  if (Object.keys(a.workouts).length) for (const k in o) if (k.slice(0, 10) >= add(a.synced, -12) && k.slice(0, 10) <= a.synced) delete o[k];
+  const first = Object.keys(a.workouts).sort()[0];                 // the list may stop at the latest 20, so nothing older than it is touched
+  if (first) for (const k in o) if (k >= first && k.slice(0, 10) <= a.synced) delete o[k];
   return Object.fromEntries(Object.entries({ ...o, ...a.workouts }).sort(([x], [y]) => (x < y ? -1 : 1)));
 }
 // ---- Storage ----
@@ -304,7 +305,7 @@ function agenda(){const t=today(),has=!!ag.rota,{rows,say,late}=dayPlan(t),pl=pl
  $('agL').innerHTML=has?rows.map(x=>`<div><b>${esc(x.w)}</b><span>${esc(x.t)}</span></div>`).join('')||'<div style="display:block">Nothing on your rota'+(ag.desk?' or in meetings.':'.')+'</div>':'';
  $('agP').innerHTML=!has?'':(pl.length?'Planned: '+pl.map(p=>esc(p.name+(p.more?', '+p.more:''))).join('; ')+'. ':planned(t).length?'Planned session done. ':'No session planned. ')+`<a href="../#day=${t}" target="_blank" rel="noopener">${pl.length?'Change':'Add'} in Planner</a>`;
  $('agN').textContent=!has?'':[ag.rota.at&&'Rota '+when(ag.rota.at),ag.desk?'meetings '+when(ag.desk.at)+(Date.now()-ag.desk.at>18*36e5?' (open your dashboard to refresh)':''):'meetings not included'].filter(Boolean).join(' · ');
- {const A=parseHealth(health.apple||''),n=Object.keys(A.workouts).length;$('apT').textContent=A.synced?`Your iPhone last sent data on ${nice(A.synced)}${n?`, with ${n} ${n===1?'workout':'workouts'} from the last 14 days`:''}.`:'Sends food, weight and workouts straight from your iPhone. The buttons copy what the Shortcut needs.'}$('dkF').hidden=!!dkKey&&!dkErr;$('dkO').hidden=!dkKey;$('dkT').textContent=dkErr||(dkKey?ag.desk?'On. Only the times are kept here, never the titles. Updated '+when(ag.desk.at)+'.':'On, waiting for the next sync.':'Adds your meeting times to Today, so you can see when you’re free. Titles are never shown or kept.')}
+ {const A=parseHealth(health.apple||''),n=Object.keys(A.workouts).length;$('apT').textContent=A.synced?`Your iPhone last sent data on ${nice(A.synced)}${n?`, with ${n} recent ${n===1?'workout':'workouts'}`:''}.`:'Sends food, weight and workouts straight from your iPhone. The buttons copy what the Shortcut needs.'}$('dkF').hidden=!!dkKey&&!dkErr;$('dkO').hidden=!dkKey;$('dkT').textContent=dkErr||(dkKey?ag.desk?'On. Only the times are kept here, never the titles. Updated '+when(ag.desk.at)+'.':'On, waiting for the next sync.':'Adds your meeting times to Today, so you can see when you’re free. Titles are never shown or kept.')}
 const GF='fitness.json',GH='health.json',GP='leave-planner.json';
 async function api(method,path,body){let r;try{r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)})}catch(e){throw Error('No connection to GitHub just now.')}
  if(!r.ok)throw Object.assign(Error(r.status===401?'GitHub didn’t accept the key. Check it, or make a new one, then connect again.':r.status===404?'The Fitness data wasn’t found on GitHub.':r.status===403||r.status===429?'GitHub is busy. Try again in a few minutes.':'GitHub had a problem ('+r.status+').'),{status:r.status});return r.json()}
