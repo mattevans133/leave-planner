@@ -24,6 +24,8 @@ export function parseHealth(text) {
   const minutes = (s) => {
     const c = s.match(/^(\d+):(\d\d)(?::(\d\d))?$/);
     if (c) return Math.round(c[3] ? +c[1] * 60 + +c[2] : +c[1]);
+    s = s.replace(/,(?=\d{3})/g, "");
+    if (/^[\d.]+\s*s/i.test(s)) return Math.round(parseFloat(s) / 60);   // "2,440.342 secs"
     const h = s.match(/([\d.]+)\s*h/i), m = s.match(/([\d.]+)\s*m/i);
     if (h || m) return Math.round((h ? +h[1] * 60 : 0) + (m ? +m[1] : 0));
     const n = parseFloat(s.replace(/,(?=\d{3})/g, "").replace(",", "."));
