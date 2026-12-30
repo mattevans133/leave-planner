@@ -75,17 +75,20 @@ input[type=password],input[type=number]{font:inherit;font-size:16px;width:100%;c
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nums b{display:block;font:600 26px/1.1 ui-serif,"New York",Georgia,serif;font-variant-numeric:tabular-nums}.nums span{font-size:13px;color:var(--mute)}
 .dlg{position:fixed;inset:0;background:rgb(0 0 0/.4);display:grid;place-items:center;z-index:8;padding:16px}.dlg .card{width:min(560px,100%);max-height:90dvh;overflow:auto}
 .dlg .toast{z-index:12}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--chip);border-radius:12px}.modes button{font:600 15px/1 inherit;font-family:inherit;min-height:40px;border:0;border-radius:9px;background:none;color:var(--ink);cursor:pointer}.modes button[aria-pressed=true]{background:var(--acc);color:var(--accInk)}.side .side{position:static}.nums.four{grid-template-columns:1fr 1fr}
 .lab i{font-style:normal;opacity:.8}.lab i::before{content:"· "}
 </style></head>
 <body id="cpd-app">
 <header class="top">
-  <div class="t"><h1>CPD Diary</h1><div class="sub">Courses, meetings and teaching, sent straight to your Notion</div></div>
+  <div class="t"><h1>CPD Diary</h1><div class="sub">CPD and appraisal evidence, sent straight to your Notion</div></div>
   <span class="pill" id="status" role="status"><i></i><span></span></span>
 </header>
 <main class="wrap">
   <div class="form">
     <button type="button" class="btn up hide" id="up">A new version is ready. Tap to update</button>
     <div id="topSlot"></div>
+    <div class="modes" role="group" aria-label="What to add"><button type="button" data-mode="cpd">CPD</button><button type="button" data-mode="ev">Evidence</button></div>
+    <div class="form" data-for="cpd">
     <section class="card"><h2>Activity</h2>
       <div class="row" id="regRow"><div class="lab"><span>Log again</span></div><div class="chips sm" id="regs"></div></div>
       <label class="row" style="display:block"><span class="lab">Title</span><input type="text" id="act" placeholder="e.g. RCoA Winter Symposium"></label>
@@ -116,12 +119,32 @@ input[type=password],input[type=number]{font:inherit;font-size:16px;width:100%;c
       <div class="row"><div class="lab"><span>Claim status</span></div><div class="chips sm" data-f="claim"></div></div>
       <label class="row" style="display:block"><span class="lab">Receipt or booking number</span><input type="text" id="rnote"></label>
     </details>
+    </div>
+    <div class="form hide" data-for="ev" id="evForm">
+    <section class="card"><h2>Appraisal evidence</h2><div class="note w" id="evErr" role="status" style="margin:0 0 12px"></div>
+      <label class="row" style="display:block"><span class="lab">Title</span><input type="text" id="ev_act" placeholder="e.g. Greatix from the obstetric team"></label>
+      <label class="row" style="display:block"><span class="lab">Date</span><input type="date" id="ev_d1" style="max-width:220px"></label>
+      <div class="row"><div class="lab"><span>Type</span></div><div class="chips sm" data-e="type"></div></div>
+      <div class="row"><div class="lab"><span>Source</span></div><div class="chips sm" data-e="source"></div></div>
+      <div class="row"><div class="lab"><span>Part of your work</span></div><div class="chips sm" data-e="role"></div></div>
+      <label class="row" style="display:block"><span class="lab">Why it matters <i>what it shows, or what you changed</i></span><textarea id="ev_why" rows="4" maxlength="6000"></textarea></label>
+      <label class="row hide" id="evRefRow" style="display:block"><span class="lab">Incident or complaint number</span><input type="text" id="ev_ref"></label>
+      <div class="note w" id="evGuard" role="status"></div>
+    </section>
+    <section class="card"><h2>Certificate, letter or card</h2>
+      <p class="hint" id="evClosed" style="margin:0">For incidents and complaints, record only the reference number and an anonymised reflection. Keep the documents in the Trust's own systems.</p>
+      <label class="pocket" id="evPocket"><b>Take a photo or choose files</b><span class="hint">Cover patient names and details before you photograph it.</span><input type="file" id="evFile" accept="application/pdf,image/jpeg,image/png,image/webp" multiple></label>
+      <ul class="files" id="evFiles"></ul><div class="note" id="evNote" role="status"></div>
+      <label class="tog hide" id="evOkRow" style="margin-top:12px"><input type="checkbox" id="evOk"> I've checked that no patient can be identified</label>
+    </section>
+    </div>
   </div>
   <aside class="side">
     <div class="save card" id="saveBar"><div class="sum"><b id="sumT"></b><span id="sumS" class="hint"></span></div><button type="button" class="btn p" id="saveBtn" disabled>Save entry</button><button type="button" class="btn ghost" id="clear">Clear</button></div>
     <details class="card waitfirst hide" id="waitCard"><summary id="waitSum"></summary><ul class="rec" id="waiting"></ul><div class="note" id="waitNote"></div></details>
-    <section class="card hide" id="yearCard"><h2>This year</h2><div class="nums" id="yearN"></div><div class="note" id="yearT"></div></section>
-    <section class="card"><h2>In Notion</h2><div class="chips sm" id="tabs"></div><ul class="rec" id="recent"></ul><div class="note" id="recNote"></div></section>
+    <div class="side" data-for="cpd"><section class="card hide" id="yearCard"><h2>This year</h2><div class="nums" id="yearN"></div><div class="note" id="yearT"></div></section>
+    <section class="card"><h2>In Notion</h2><div class="chips sm" id="tabs"></div><ul class="rec" id="recent"></ul><div class="note" id="recNote"></div></section></div>
+    <div class="side hide" data-for="ev"><section class="card"><h2>Evidence this year</h2><div class="nums four" id="evNums"></div><div class="note" id="evYear"></div></section><section class="card"><h2>In Notion</h2><ul class="rec" id="evList"></ul></section></div>
     <div id="sideSlot"><section class="card" id="keyCard"><h2>Notion connection</h2><p class="hint" id="keyMsg" role="status" style="margin:0 0 10px"></p>
       <form id="keyForm"><input type="password" id="keyIn" aria-label="Notion key" placeholder="ntn_…" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="qrow"><button class="btn p" id="keyGo">Connect</button></div></form>
       <div id="keyOn" class="hide"><button type="button" class="btn ghost" id="keyOff">Remove key from this device</button></div></section></div>
@@ -142,6 +165,9 @@ input[type=password],input[type=number]{font:inherit;font-size:16px;width:100%;c
 const APP_DB = "41ecfa3e1cf08198821cec7ab163a056", API = "https://api.notion.com/v1", NOTION_DB = "https://app.notion.com/p/" + APP_DB;
 const O = { setting:["External","Internal"], cat:["Clinical","Academic & research","Teaching","Management & leadership","Professional"], theme:["Paramedic teaching","Digital & AI","Governance & QI"], fund:["Study leave budget","Self-funded","Sponsored","Free","Other"], claim:["Not claimed","Submitted","Reimbursed","No claim needed"] };
 const LIVE = { setting:"Setting", cat:"Category", theme:"Theme", fund:"Funded by", claim:"Claim status" };
+const EV_DB = "446cfa3e1cf081debd56e356ca2950fa", EV_URL = "https://app.notion.com/p/" + EV_DB;
+const EO = { type:["Compliment","Colleague feedback","Patient feedback","Quality improvement","Significant event","Complaint","Other"], source:["Greatix","Surrey Stars","Letter or card","Email","Teaching feedback","Audit or QI project","Other"], role:["NHS clinical","Private practice","Research & leadership","Teaching & supervision"] };
+const EL = { type:"Type", source:"Source", role:"Role" }, ET = { act:"Item", why:"Why it matters", ref:"Reference" }, NOFILES = ["Significant event","Complaint"];
 const COSTS = [["reg","Registration"],["trav","Travel"],["acc","Accommodation"],["subs","Subsistence"],["oth","Other costs"]];
 const TEXTS = { act:"Activity", prov:"Provider", loc:"Location", rnote:"Receipt", sum:"Summary", refl:"Reflection" }, NUMS = { hrs:"Hours", mins:"Minutes", cred:"Stated credits", ...Object.fromEntries(COSTS) };
 const FCOL = { Certificate:"Certificate", Receipt:"Receipts", Agenda:"Agenda" }, MAXFILE = 5 * 1024 * 1024;
@@ -189,13 +215,15 @@ async function takeFiles(list, into, note, after){
 
 /* ---------- State ---------- */
 const blank = () => ({ ...Object.fromEntries(FIELDS.map(k => [k, ""])), d1: localISO(), setting:"External", cat:null, theme:[], fund:null, claim:"No claim needed", claimSet:false, files:[] });
-let key = store.get("key", ""), keyErr = "", editing = null, sending = null, lastErr = "", listMode = "recent", dayShown = localISO();
+let key = store.get("key", ""), keyErr = "", editing = null, sending = null, lastErr = "", listMode = "recent", mode = store.get("mode", "cpd"), evEditing = null, evErr = "", dayShown = localISO();
 const queue = () => store.get("queue", []), saveQueue = q => store.set("queue", q);
 const patchItem = (id, p) => { const q = queue(), i = q.find(x => x.id === id); if (!i) return false; Object.assign(i, p); return saveQueue(q); };
+const evBlank = () => ({ act:"", d1: localISO(), type:null, source:null, role:null, why:"", ref:"", files:[], ok:false });
+let ev = (() => { const d = store.get("evdraft", null), fresh = d && Date.now() - (d._t || 0) < 7 * 864e5; if (fresh && d._e && queue().some(x => x.id === d._e)) evEditing = d._e; if (!fresh || !(d.act || d.why || d.files?.length) || (d._e && !evEditing)) return evBlank(); const o = { ...evBlank(), ...d }; delete o._t; delete o._e; return o; })();
 let s = (() => {
   const d = store.get("draft", null), q = queue(), fresh = d && Date.now() - (d._t || 0) < 7 * 864e5;
   if (fresh && d._e && q.some(x => x.id === d._e)) editing = d._e;
-  if (q.some(x => x.edit && x.id !== editing)) saveQueue(q.map(x => x.id === editing ? x : { ...x, edit: false }));
+  if (q.some(x => x.edit && x.id !== editing && x.id !== evEditing)) saveQueue(q.map(x => x.id === editing || x.id === evEditing ? x : { ...x, edit: false }));
   if (!fresh || !(d.act || d.sum || d.refl || d.files?.length) || (d._e && !editing)) return blank();
   const o = { ...blank(), ...d }; delete o._t; delete o._e; return o;
 })();
@@ -239,27 +267,29 @@ function update(){
   const clash = s.d1 && s.act.trim() ? [...entries(), ...queue().filter(x => x.kind === "new" && x.id !== editing).map(x => x.c)].filter(e => e.d1 && e.d1 <= end && (e.d2 || e.d1) >= s.d1).map(e => e.act) : [];
   $("dates").textContent = badDates ? "The end date is before the start." : clash.length ? "Already logged for these dates: " + [...new Set(clash)].slice(0, 3).join("; ") + ". Check it isn't the same event." : ""; $("dates").classList.toggle("w", !!badDates || !!clash.length);
   $("guard").textContent = g ? "Remove before saving: " + g + "." : "";
+  saveDraft(); if (mode !== "cpd") return;
   $("sumT").textContent = (editing ? "Editing: " : "") + (s.act.trim() || "New entry");
   $("sumS").textContent = s.act.trim() ? [dayText(s.d1) + (s.d2 && s.d2 !== s.d1 ? " – " + dayText(s.d2) : ""), c != null || h ? creditsOf(s) + " cr" : "", s.cat, s.files.length ? s.files.length + " file" + (s.files.length === 1 ? "" : "s") : ""].filter(Boolean).join(" · ") : "Add a title to start";
   $("saveBtn").disabled = !s.act.trim() || !s.d1 || badDates || !!g; $("saveBtn").textContent = editing ? "Save changes" : "Save entry"; $("clear").textContent = editing ? "Cancel" : "Clear";
-  saveDraft();
 }
 for (const k of FIELDS) $(k).addEventListener("input", e => { s[k] = e.target.value; if (["hrs","mins"].includes(k)) chips(); update(); });
 document.addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return; const d = b.dataset, inDlg = !!b.closest("#dlg"), list = inDlg ? dlg?.files : s.files, again = inDlg ? drawDlg : render;
-  if (d.f) { const f = d.f, v = d.v; if (f === "theme") s.theme = s.theme.includes(v) ? s.theme.filter(x => x !== v) : [...s.theme, v]; else s[f] = s[f] === v && f !== "setting" && f !== "claim" ? null : v; if (f === "claim") s.claimSet = true; chips(); update(); }
+  const b = e.target.closest("button"); if (!b) return; const d = b.dataset, inDlg = !!b.closest("#dlg"), inEv = !!b.closest("#evForm"), list = inDlg ? dlg?.files : inEv ? ev.files : s.files, again = inDlg ? drawDlg : inEv ? drawEv : render;
+  if (d.mode) setMode(d.mode);
+  else if (d.ef) { ev[d.ef] = ev[d.ef] === d.v ? null : d.v; drawEv(); }
+  else if (d.f) { const f = d.f, v = d.v; if (f === "theme") s.theme = s.theme.includes(v) ? s.theme.filter(x => x !== v) : [...s.theme, v]; else s[f] = s[f] === v && f !== "setting" && f !== "claim" ? null : v; if (f === "claim") s.claimSet = true; chips(); update(); }
   else if (d.h) { s.hrs = d.h; s.mins = d.m === "0" ? "" : d.m; render(); }
   else if (d.reg) { const r = entries().find(x => x.id === d.reg); if (!r) return; Object.assign(s, { act: r.act, setting: r.setting || s.setting, cat: r.cat, theme: [...r.theme], prov: r.prov, loc: r.loc, hrs: r.hrs || "", mins: r.mins || "", cred: "" }); render(); toast("Filled in from last time. Check the date and time."); }
   else if (d.kind) { const f = list?.find(x => x.id === d.fid); if (f) { f.kind = d.kind; again(); } }
   else if (d.frm) { const i = list?.findIndex(x => x.id === d.frm); if (i >= 0) { const [f] = list.splice(i, 1); again(); if (!queue().some(q => q.c.files.some(x => x.id === f.id))) dropFiles([f]); } }
 });
 function reset(keepFiles){ if (!keepFiles) { const held = new Set(queue().flatMap(q => q.c.files.map(f => f.id))); dropFiles(s.files.filter(f => !held.has(f.id))); } s = blank(); $("dnote").textContent = ""; $("costBox").open = false; render(); }
-$("clear").addEventListener("click", () => { if (editing) { patchItem(editing, { edit: false }); editing = null; reset(); drawQueue(); flush(); } else reset(); });
+$("clear").addEventListener("click", () => { if (mode === "ev") return evClear(); if (editing) { patchItem(editing, { edit: false }); editing = null; reset(); drawQueue(); flush(); } else reset(); });
 const addTo = l => takeFiles(l, () => s.files, $("dnote"), () => { if (s.files.some(f => f.kind === "Receipt")) $("costBox").open = true; render(); });
 const pocketOn = (el, fn) => { for (const t of ["dragenter","dragover"]) el.addEventListener(t, e => { e.preventDefault(); el.classList.add("over"); }); for (const t of ["dragleave","drop"]) el.addEventListener(t, e => { e.preventDefault(); el.classList.remove("over"); }); el.addEventListener("drop", e => fn([...e.dataTransfer.files])); };
 $("file").addEventListener("change", e => { const l = [...e.target.files]; e.target.value = ""; addTo(l); }); pocketOn($("pocket"), addTo);
 for (const t of ["dragover","drop"]) addEventListener(t, e => e.preventDefault());     // a near miss shouldn't replace the app with the PDF
-document.addEventListener("paste", e => { const l = [...(e.clipboardData?.files || [])]; if (l.length) { e.preventDefault(); dlg ? addDlg(l) : addTo(l); } });
+document.addEventListener("paste", e => { const l = [...(e.clipboardData?.files || [])]; if (l.length) { e.preventDefault(); dlg ? addDlg(l) : mode === "ev" ? addEv(l) : addTo(l); } });
 
 /* ---------- Notion ---------- */
 const chunks = t => t.match(/[\s\S]{1,1900}/g) || [], rich = t => chunks(t.trim()).map(content => ({ text: { content } }));
@@ -271,9 +301,53 @@ function props(c, ups = []){
   if (c.theme.length) p.Theme = { multi_select: c.theme.map(name => ({ name })) };
   return { ...p, ...fileProps(ups) };
 }
-function fileProps(ups){ const p = {}; for (const u of ups) (p[FCOL[u.kind]] ||= { files: [] }).files.push({ type: "file_upload", file_upload: { id: u.up }, name: u.name }); return p; }
+function fileProps(ups){ const p = {}; for (const u of ups) (p[FCOL[u.kind] || "File"] ||= { files: [] }).files.push({ type: "file_upload", file_upload: { id: u.up }, name: u.name }); return p; }
 const textOf = v => (v?.title || v?.rich_text || []).map(r => r.plain_text ?? r.text?.content ?? "").join("");
 const sig = p => JSON.stringify([p.Date?.date?.start, p.Date?.date?.end || "", ...Object.values(TEXTS).map(n => textOf(p[n]).trim()), ...Object.values(NUMS).map(n => p[n]?.number ?? null), ...Object.values(LIVE).map(n => p[n]?.select?.name || (p[n]?.multi_select || []).map(o => o.name).sort().join("+"))]);
+/* ---------- Evidence: same form, queue and files, its own database ---------- */
+function evProps(c, ups = []){
+  const p = { Date: { date: { start: c.d1 } } }; for (const [k, n] of Object.entries(ET)) if (c[k].trim()) p[n] = k === "act" ? { title: rich(c[k]) } : { rich_text: rich(c[k]) };
+  for (const [k, n] of Object.entries(EL)) if (c[k]) p[n] = { select: { name: c[k] } }; return { ...p, ...fileProps(ups) };
+}
+const evSig = p => JSON.stringify([p.Date?.date?.start, ...Object.values(ET).map(n => textOf(p[n]).trim()), ...Object.values(EL).map(n => p[n]?.select?.name || "")]);
+const evRow = p => { const v = p.properties; return { id: p.id, u: p.url || "", act: textOf(v.Item), d1: v.Date?.date?.start?.slice(0, 10) || "", type: v.Type?.select?.name || "", source: v.Source?.select?.name || "", why: textOf(v["Why it matters"]), n: v.File?.files?.length || 0 }; };
+const forDb = k => k === "ev" ? { id: EV_DB, props: evProps, sig: evSig } : { id: APP_DB, props, sig };
+function setMode(m){ mode = m; store.set("mode", m); for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", b.dataset.mode === m); for (const e of document.querySelectorAll("[data-for]")) e.classList.toggle("hide", e.dataset.for !== m); render(); drawEv(); drawList(); window.scrollTo({ top: 0 }); }
+function drawEv(){
+  for (const k of ["act","d1","why","ref"]) if ($("ev_" + k).value !== ev[k]) $("ev_" + k).value = ev[k];
+  for (const box of document.querySelectorAll(".chips[data-e]")) { const f = box.dataset.e; box.innerHTML = EO[f].map(v => `<button type="button" class="chip" data-ef="${f}" data-v="${esc(v)}" aria-pressed="${ev[f] === v}">${esc(v)}</button>`).join(""); }
+  const closed = NOFILES.includes(ev.type), any = ev.files.length > 0; $("evFiles").innerHTML = filesHTML(ev.files, FCOL);
+  $("evPocket").classList.toggle("hide", closed); $("evClosed").classList.toggle("hide", !closed); $("evRefRow").classList.toggle("hide", !closed && !ev.ref); $("evOkRow").classList.toggle("hide", !any || closed); $("evOk").checked = ev.ok;
+  const text = ev.act + "\n" + ev.why + "\n" + ev.ref, g = guard(text), name = (text.match(/\b(?:Mr|Mrs|Miss|Ms|Mx|Master)\.?\s+[A-Z][\w'’-]+/) || [])[0];
+  $("evGuard").textContent = g ? "Remove before saving: " + g + "." : closed && any ? "Remove the file before saving." : name ? `Check that “${name}” isn't a patient.` : "";
+  const title = ev.act.trim(); store.set("evdraft", { ...ev, _t: Date.now(), ...(evEditing ? { _e: evEditing } : {}) });
+  const l = store.get("evlist", []), y = yearStart(), yr = l.filter(e => e.d1 >= y), n = t => yr.filter(e => e.type === t).length;
+  $("evNums").innerHTML = [["Compliment","compliments"],["Colleague feedback","colleague feedback"],["Patient feedback","patient feedback"],["Quality improvement","quality improvement"]].map(([t, w]) => `<div><b>${n(t)}</b><span>${w}</span></div>`).join(""); $("evYear").textContent = "Appraisal year from 1 April " + y.slice(0, 4);
+  $("evList").innerHTML = l.length ? l.slice(0, 12).map(e => `<li><a href="${esc(/^https:\/\/[a-z.]*notion\.(so|com)\//.test(e.u) ? e.u : EV_URL)}" target="_blank" rel="noopener">${esc(e.act || "Untitled")}</a><span class="m">${esc([dayText(e.d1, 1), e.type, e.source, e.n ? e.n + " file" + (e.n === 1 ? "" : "s") : "", e.why.trim() ? "" : "no note on why it matters"].filter(Boolean).join(" · "))}</span></li>`).join("") : `<li><span class="m">${key ? "Nothing yet" : "Shows once Notion is connected"}</span></li>`;
+  $("evErr").textContent = evErr;
+  if (mode !== "ev") return;
+  $("sumT").textContent = (evEditing ? "Editing: " : "") + (title || "New evidence"); $("sumS").textContent = title ? [dayText(ev.d1), ev.type || "pick a type", any ? ev.files.length + " file" + (ev.files.length === 1 ? "" : "s") : ""].filter(Boolean).join(" · ") : "Add a title to start";
+  $("saveBtn").disabled = !title || !ev.d1 || !ev.type || !!g || (any && (closed || !ev.ok)); $("saveBtn").textContent = evEditing ? "Save changes" : "Save evidence"; $("clear").textContent = evEditing ? "Cancel" : "Clear";
+}
+function evReset(keep){ if (!keep) { const held = new Set(queue().flatMap(q => q.c.files.map(f => f.id))); dropFiles(ev.files.filter(f => !held.has(f.id))); } ev = evBlank(); $("evNote").textContent = ""; drawEv(); }
+function evClear(){ if (evEditing) { patchItem(evEditing, { edit: false }); evEditing = null; evReset(); drawQueue(); flush(); } else evReset(); }
+const addEv = l => { if (NOFILES.includes(ev.type)) return toast("Keep incident and complaint documents out of Notion."); return takeFiles(l, () => ev.files, $("evNote"), () => { for (const f of ev.files) f.kind = "File"; ev.ok = false; drawEv(); }); };
+for (const k of ["act","d1","why","ref"]) $("ev_" + k).addEventListener("input", e => { ev[k] = e.target.value; drawEv(); });
+$("evOk").addEventListener("change", e => { ev.ok = e.target.checked; drawEv(); });
+$("evFile").addEventListener("change", e => { const l = [...e.target.files]; e.target.value = ""; addEv(l); }); pocketOn($("evPocket"), l => addEv(l));
+function evSave(){
+  const c = JSON.parse(JSON.stringify(ev)), q = queue(), old = evEditing && q.find(x => x.id === evEditing);
+  if (old) Object.assign(old, { c, edit: false, hold: "", tried: 0, ups: null }); else q.push({ id: newId(), kind: "ev", at: Date.now(), tried: 0, c });
+  if (!saveQueue(q)) { toast("Couldn't save: this device's storage is full or blocked. Your entry is still on screen."); return; }
+  evEditing = null; evReset(true); drawQueue(); window.scrollTo({ top: 0 }); toast(savedText()); navigator.storage?.persist?.().catch(() => {}); flush();
+}
+async function evRefresh(){
+  try {
+    const db = await api("GET", "/databases/" + EV_DB); for (const [k, n] of Object.entries(EL)) { const o = db.properties?.[n]?.select?.options; if (o?.length) EO[k] = o.map(x => x.name); }
+    const r = await api("POST", `/databases/${EV_DB}/query`, { page_size: 100, sorts: [{ property: "Date", direction: "descending" }] }); store.set("evlist", r.results.map(evRow)); evErr = "";
+  } catch (e) { if (e.status === 404) evErr = why404ev; }
+  drawEv();
+}
 async function api(method, path, body, ms = 20000){
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms), form = body instanceof FormData;
   try {
@@ -289,7 +363,7 @@ async function upload(item){
     const have = item.ups?.[f.id];
     if (have && Date.now() - have.at < 45 * 60000) { done.push({ ...f, up: have.up }); continue; }
     const rec = await getFile(f.id).catch(() => null); if (!rec) throw { status: 400, message: f.name + " is no longer on this device. Edit the entry, remove it and add it again." };
-    const ext = (f.name.match(/\.[a-z0-9]+$/i) || [f.type === "application/pdf" ? ".pdf" : ".jpg"])[0].toLowerCase(), name = /^(image|img|photo)?[\s_-]*\d*\.\w+$/i.test(f.name) ? f.kind + " " + (item.c.d1 || localISO()) + ext : f.name;
+    const ext = (f.name.match(/\.[a-z0-9]+$/i) || [f.type === "application/pdf" ? ".pdf" : ".jpg"])[0].toLowerCase(), name = /^(image|img|photo)?[\s_-]*\d*\.\w+$/i.test(f.name) ? (f.kind === "File" ? "Evidence" : f.kind) + " " + (item.c.d1 || localISO()) + ext : f.name;
     const u = await api("POST", "/file_uploads", { filename: name, content_type: f.type });
     const form = new FormData(); form.append("file", new Blob([rec.data], { type: f.type }), name);
     const r = await api("POST", `/file_uploads/${u.id}/send`, form, 120000); if (r.status && r.status !== "uploaded") throw { status: 0 };
@@ -301,12 +375,14 @@ const sentIds = () => store.get("sent", []);
 function finish(item, page){
   store.set("sent", [page.id, ...sentIds().filter(i => i !== page.id)].slice(0, 300));
   if (!saveQueue(queue().filter(x => x.id !== item.id))) throw { status: -1 };
-  dropFiles(item.c.files); const row = rowOf(page); store.set("entries", [row, ...entries().filter(r => r.id !== row.id)].sort((a, b) => a.d1 < b.d1 ? 1 : -1));
+  dropFiles(item.c.files);
+  if (item.kind === "ev") { const row = evRow(page); store.set("evlist", [row, ...store.get("evlist", []).filter(x => x.id !== row.id)].sort((a, b) => a.d1 < b.d1 ? 1 : -1)); return; }
+  const row = rowOf(page); store.set("entries", [row, ...entries().filter(r => r.id !== row.id)].sort((a, b) => a.d1 < b.d1 ? 1 : -1));
 }
 async function findSent(item){
-  const known = new Set(sentIds()), want = sig(props(item.c)), at = ms => new Date(ms).toISOString();
-  const r = await api("POST", `/databases/${APP_DB}/query`, { page_size: 100, filter: { and: [{ property: "Date", date: { equals: item.c.d1 } }, { timestamp: "created_time", created_time: { on_or_after: at(item.tried - 120000) } }, { timestamp: "created_time", created_time: { on_or_before: at(item.tried + 180000) } }] } });
-  return r.results.find(p => !known.has(p.id) && sig(p.properties) === want) || null;
+  const known = new Set(sentIds()), D = forDb(item.kind), want = D.sig(D.props(item.c)), at = ms => new Date(ms).toISOString();
+  const r = await api("POST", `/databases/${D.id}/query`, { page_size: 100, filter: { and: [{ property: "Date", date: { equals: item.c.d1 } }, { timestamp: "created_time", created_time: { on_or_after: at(item.tried - 120000) } }, { timestamp: "created_time", created_time: { on_or_before: at(item.tried + 180000) } }] } });
+  return r.results.find(p => !known.has(p.id) && D.sig(p.properties) === want) || null;
 }
 // Additions to an entry that's already in Notion never replace something written there since
 async function sendAddition(item){
@@ -319,13 +395,14 @@ async function sendAddition(item){
   return api("PATCH", "/pages/" + item.page, { properties: { ...out, ...fileProps(ups) } });
 }
 const SETTLE = 25000; let retryT = 0; const later = ms => { clearTimeout(retryT); retryT = setTimeout(flush, ms); };
+const why404ev = "The key can't see your Appraisal evidence database. In Notion, give the Logbook connection access to it. Anything you save waits here until then.";
 const why404 = "The key can't see your CPD database. In Notion, give the Logbook connection access to CPD as well.", why403 = "The key isn't allowed to do that. In Notion, turn on Read, Insert and Update content for the connection.", why401 = "Notion didn't accept the key. Paste a new one below.";
 async function flush(){
-  if (!key || keyErr || sending || navigator.onLine === false || !queue().some(x => !x.edit && !x.hold)) { drawQueue(); return; }
+  if (!key || keyErr || sending || navigator.onLine === false || !queue().some(x => !x.edit && !x.hold && !(evErr && x.kind === "ev"))) { drawQueue(); return; }
   const run = async lock => {
     if (lock === null) return; const skip = new Set();
     for (;;) {
-      const item = queue().find(x => !x.edit && !x.hold && !skip.has(x.id)); if (!item) break;
+      const item = queue().find(x => !x.edit && !x.hold && !skip.has(x.id) && !(evErr && x.kind === "ev")); if (!item) break;
       sending = item.id; drawQueue();
       try {
         if (item.kind === "add") { finish(item, await sendAddition(item)); lastErr = ""; continue; }
@@ -336,11 +413,12 @@ async function flush(){
         }
         const ups = await upload(item);
         if (!patchItem(item.id, { tried: Date.now() })) { lastErr = "This device's storage is full, so sending is paused."; break; }
-        let page; try { page = await api("POST", "/pages", { parent: { database_id: APP_DB }, properties: props(item.c, ups) }); }
+        let page; try { page = await api("POST", "/pages", { parent: { database_id: forDb(item.kind).id }, properties: forDb(item.kind).props(item.c, ups) }); }
         catch (e) { if (e.status >= 400 && e.status < 500 && e.status !== 408) patchItem(item.id, { tried: 0 }); throw e; }
         finish(item, page); lastErr = "";
       } catch (e) {
         if (e.status === 401) { keyErr = why401; break; }
+        if (e.status === 404 && item.kind === "ev") { evErr = why404ev; continue; }
         if (e.status === 403 || (e.status === 404 && item.kind !== "add")) { keyErr = e.status === 404 ? why404 : why403; break; }
         if (e.status === 400 || e.status === 404) { skip.add(item.id); patchItem(item.id, { hold: e.message || "Notion refused this entry.", ups: null }); continue; }
         lastErr = e.status === 429 ? "Notion is busy. Trying again shortly." : e.status === -1 ? "This device's storage is full." : ""; later(30000); break;
@@ -348,11 +426,11 @@ async function flush(){
     }
   };
   try { if (navigator.locks) await navigator.locks.request("cpd-send", { ifAvailable: true }, run); else await run(true); }
-  finally { sending = null; drawQueue(); drawList(); drawKey(); render(); }
+  finally { sending = null; drawQueue(); drawList(); drawKey(); render(); drawEv(); }
 }
 const savedText = () => !key || keyErr ? "Saved on this device. Connect Notion to send it." : navigator.onLine === false ? "Saved on this device. It sends when you're back online." : "Saved. Sending to Notion.";
 function save(){
-  if ($("saveBtn").disabled) return;
+  if ($("saveBtn").disabled) return; if (mode === "ev") return evSave();
   const c = JSON.parse(JSON.stringify(s)), q = queue(), old = editing && q.find(x => x.id === editing);
   if (old) Object.assign(old, { c, edit: false, hold: "", tried: 0, ups: null }); else q.push({ id: newId(), kind: "new", at: Date.now(), tried: 0, c });
   if (!saveQueue(q)) { toast("Couldn't save: this device's storage is full or blocked. Your entry is still on screen."); return; }
@@ -362,12 +440,12 @@ $("saveBtn").addEventListener("click", save);
 document.addEventListener("keydown", e => { if (e.key === "s" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); dlg ? saveDlg() : save(); } if (e.key === "Escape" && dlg) closeDlg(true); });
 
 /* ---------- Waiting ---------- */
-let sureDel = ""; const fixed = x => x.id === sending || x.id === editing || (x.tried && !x.hold);
+let sureDel = ""; const fixed = x => x.id === sending || x.id === editing || x.id === evEditing || (x.tried && !x.hold);
 function drawQueue(){
   const q = queue(), n = q.length, held = q.filter(x => x.hold).length;
   $("waitCard").classList.toggle("hide", !n); $("waitSum").textContent = `${n} waiting to send` + (held ? ` (${held} need${held === 1 ? "s" : ""} a look)` : ""); if (held && !drawQueue.held) $("waitCard").open = true; drawQueue.held = held;
-  $("waiting").innerHTML = q.map(x => { const st = x.id === sending ? "Sending…" : x.id === editing ? "Being edited" : x.hold ? "Not sent: " + x.hold : x.tried ? "Checking whether it arrived" : x.kind === "add" ? "Addition waiting to send" : "Waiting to send";
-    return `<li><b>${esc(x.kind === "add" ? x.title : x.c.act)}</b><span class="m${x.hold ? " w" : ""}">${esc([x.c.d1 && dayText(x.c.d1), x.c.files.length ? x.c.files.length + " file" + (x.c.files.length === 1 ? "" : "s") : "", st].filter(Boolean).join(" · "))}</span>${fixed(x) ? "" : `<span class="acts"><button type="button" class="more" data-edit="${x.id}">Edit</button><button type="button" class="more" data-del="${x.id}">${sureDel === x.id ? "Tap again to delete" : "Delete"}</button></span>`}</li>`; }).join("");
+  $("waiting").innerHTML = q.map(x => { const st = x.id === sending ? "Sending…" : x.id === editing || x.id === evEditing ? "Being edited" : evErr && x.kind === "ev" ? "Needs access to Appraisal evidence in Notion" : x.hold ? "Not sent: " + x.hold : x.tried ? "Checking whether it arrived" : x.kind === "add" ? "Addition waiting to send" : "Waiting to send";
+    return `<li><b>${esc(x.kind === "add" ? x.title : x.c.act)}</b><span class="m${x.hold ? " w" : ""}">${esc([x.kind === "ev" ? "Evidence" : "", x.c.d1 && dayText(x.c.d1), x.c.files.length ? x.c.files.length + " file" + (x.c.files.length === 1 ? "" : "s") : "", st].filter(Boolean).join(" · "))}</span>${fixed(x) ? "" : `<span class="acts"><button type="button" class="more" data-edit="${x.id}">Edit</button><button type="button" class="more" data-del="${x.id}">${sureDel === x.id ? "Tap again to delete" : "Delete"}</button></span>`}</li>`; }).join("");
   $("waitNote").textContent = lastErr || "Only on this device until sent. Keep the app installed, and open it when you have signal.";
   const off = navigator.onLine === false, w = n ? `${n} waiting to send` : "", [cls, txt] = !key ? ["bad", w || "Not connected"] : keyErr ? ["bad", w || "Reconnect Notion"] : sending ? ["", "Sending…"] : off ? ["", w ? "Offline · " + w : "Offline, ready to log"] : n ? ["bad", w] : ["on", "All in Notion"];
   $("status").className = "pill " + cls; $("status").lastElementChild.textContent = txt;
@@ -375,7 +453,8 @@ function drawQueue(){
 $("waiting").addEventListener("click", e => {
   const ed = e.target.dataset.edit, del = e.target.dataset.del, x = queue().find(i => i.id === (ed || del)); if (!x || fixed(x)) return drawQueue();
   if (ed && x.kind === "add") return openDlg({ id: x.page, act: x.title, sum: x.base.sum, refl: x.base.refl, has: x.has || {} }, x);
-  if (ed) { if (editing || s.act || s.sum || s.refl || s.files.length) return toast("Save or clear the entry on screen first."); patchItem(ed, { edit: true }); editing = ed; s = { ...blank(), ...x.c }; render(); drawQueue(); window.scrollTo({ top: 0 }); }
+  if (ed && x.kind === "ev") { if (evEditing || ev.act || ev.why || ev.files.length) { setMode("ev"); return toast("Save or clear the evidence on screen first."); } patchItem(ed, { edit: true }); evEditing = ed; ev = { ...evBlank(), ...x.c }; setMode("ev"); drawQueue(); return; }
+  if (ed) { setMode("cpd"); if (editing || s.act || s.sum || s.refl || s.files.length) return toast("Save or clear the entry on screen first."); patchItem(ed, { edit: true }); editing = ed; s = { ...blank(), ...x.c }; render(); drawQueue(); window.scrollTo({ top: 0 }); }
   if (del) { if (sureDel !== del) { sureDel = del; drawQueue(); setTimeout(() => { if (sureDel === del) { sureDel = ""; drawQueue(); } }, 5000); } else { sureDel = ""; if (saveQueue(queue().filter(i => i.id !== del))) dropFiles(x.c.files); drawQueue(); drawList(); } }
 });
 
@@ -436,7 +515,7 @@ async function refresh(){
     for (let i = 0; i < 4; i++) { const r = await api("POST", `/databases/${APP_DB}/query`, { page_size: 100, ...(cur ? { start_cursor: cur } : {}), sorts: [{ property: "Date", direction: "descending" }] }); rows.push(...r.results.map(rowOf)); if (!r.has_more) break; cur = r.next_cursor; }
     if (store.set("entries", rows)) store.set("listAt", Date.now()); render();
   } catch (e) { if (e.status === 401) keyErr = why401; else if (e.status === 404) keyErr = why404; }
-  drawList(); drawQueue(); drawKey();
+  drawList(); drawQueue(); drawKey(); if (!keyErr) { const was = evErr; await evRefresh(); if (was && !evErr) flush(); }
 }
 function drawKey(){
   const need = !key || !!keyErr; $("keyForm").classList.toggle("hide", !need); $("keyOn").classList.toggle("hide", need);
@@ -453,7 +532,7 @@ $("keyForm").addEventListener("submit", e => { e.preventDefault(); const v = $("
 $("keyOff").addEventListener("click", () => { key = ""; keyErr = ""; store.del("key"); drawKey(); drawQueue(); toast("Key removed from this device. Waiting entries are kept."); });
 
 /* ---------- Start, wake and update ---------- */
-function wake(){ if (dayShown !== localISO()) { if (!s.act && !editing && s.d1 === dayShown) s.d1 = localISO(); dayShown = localISO(); render(); } if (key && keyErr) { keyErr = ""; drawKey(); } flush().then(refresh); update_(); }
+function wake(){ if (dayShown !== localISO()) { if (!s.act && !editing && s.d1 === dayShown) s.d1 = localISO(); dayShown = localISO(); render(); } if (dayShown !== ev.d1 && !ev.act && !evEditing) { ev.d1 = localISO(); drawEv(); } if (key && keyErr) { keyErr = ""; drawKey(); } flush().then(refresh); update_(); }
 addEventListener("online", wake); addEventListener("offline", drawQueue); addEventListener("storage", e => { if (e.key === "cpd.queue") { drawQueue(); drawList(); } });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
 setInterval(() => { if (!document.hidden && queue().length) flush(); }, 60000);
@@ -464,8 +543,8 @@ async function update_(){
     const c = await caches.open("cpd-v1"); await c.put("./", new Response(t, { headers: { "Content-Type": "text/html; charset=utf-8" } })); $("up").classList.remove("hide"); $("up").onclick = () => location.reload(); } catch {}
 }
 // Files nothing refers to any more, such as from an abandoned draft
-async function tidy(){ const held = new Set([...s.files, ...queue().flatMap(q => q.c.files), ...(store.get("dlg", null)?.files || [])].map(f => f.id)), all = await fileOp("readonly", o => o.getAll()).catch(() => []); dropFiles((all || []).filter(f => !held.has(f.id) && Date.now() - f.at > 864e5)); }
-useOptions(store.get("opts", null)); render(); drawKey(); drawList(); drawQueue(); tidy();
+async function tidy(){ const held = new Set([...s.files, ...ev.files, ...queue().flatMap(q => q.c.files), ...(store.get("dlg", null)?.files || [])].map(f => f.id)), all = await fileOp("readonly", o => o.getAll()).catch(() => []); dropFiles((all || []).filter(f => !held.has(f.id) && Date.now() - f.at > 864e5)); }
+useOptions(store.get("opts", null)); drawKey(); setMode(mode === "ev" ? "ev" : "cpd"); drawQueue(); tidy();
 { let lb = ""; try { lb = JSON.parse(localStorage.getItem("lb.key") || '""'); } catch {} if (!key && lb && navigator.onLine !== false) connect(lb); else flush().then(refresh); }   // on a Mac browser the Logbook's key is already here
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").then(() => update_()).catch(() => {});
 }

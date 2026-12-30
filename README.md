@@ -31,3 +31,5 @@ It needs its own Notion connection with read, insert and update content, given a
 ## CPD Diary
 
 `cpd/` is a fourth app: a CPD record at https://mattevans133.github.io/leave-planner/cpd/. It works like the Logbook: offline first, then straight from the device to the CPD database in Notion, using the same Notion key. Certificates, receipts and agendas (PDF or photo, up to 5 MB each) wait in the browser and upload with the entry. Reflections and files can be added later to entries already in Notion; anything changed in Notion meanwhile is never overwritten. No entries or files are stored in this repo or in a gist.
+
+The **Evidence** tab in the same app saves other appraisal evidence (feedback, compliments, quality improvement) to a separate Appraisal evidence database, with the same key and offline queue. Files need a tick to confirm no patient can be identified. Incident and complaint entries take a reference number and reflection only, never a file.
