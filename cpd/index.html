@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>CPD Diary</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'unsafe-inline';connect-src 'self' https://api.notion.com;img-src 'self' data: blob:;base-uri 'none';form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="CPD Diary">
+<meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#15171a" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f4ee,#15171a);--card:light-dark(#fffdf9,#1d2024);--ink:light-dark(#1c1e22,#ece8e0);
+--mute:light-dark(#6b6a66,#9a978f);--line:light-dark(#e4ddcf,#2c3036);--chip:light-dark(#f1ece2,#262a30);
+--acc:light-dark(#1f4e8c,#8db3ea);--accInk:light-dark(#fff,#0f1a2a);--warn:light-dark(#a3361f,#f0907a);--ok:light-dark(#2f6b45,#86c79c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2{font-family:ui-serif,"New York",Georgia,serif;font-weight:600;margin:0;letter-spacing:-.01em}
+h1{font-size:34px;line-height:1.05}
+h2{font-size:20px;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.top{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:calc(env(safe-area-inset-top) + 22px) max(5vw,16px) 14px;}
+.top .t{flex:1 1 200px}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.pill{font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.pill.on i{background:var(--ok)}.pill.bad i{background:var(--warn)}
+.wrap{display:grid;gap:20px;padding:0 max(5vw,16px) 140px;max-width:1180px;margin:0 auto}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1fr) 340px;padding-bottom:40px}.side{position:sticky;top:16px;align-self:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.form{display:grid;gap:16px}
+.row{margin-bottom:14px}.row:last-child{margin-bottom:0}
+.lab{font-size:13px;color:var(--mute);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:15px;border:1px solid transparent;background:var(--chip);color:var(--ink);border-radius:10px;padding:9px 12px;min-height:40px;cursor:pointer;transition:background .15s}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
+.chip:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sm .chip{min-height:36px;padding:7px 11px;font-size:14px}
+input[type=text],input[type=date],textarea{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;min-height:72px}
+.btn{font:inherit;font-size:15px;font-weight:600;border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--chip);color:var(--ink)}
+.btn.p{background:var(--acc);color:var(--accInk)}.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.qrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.hint{font-size:13px;color:var(--mute)}
+.mic[aria-pressed=true]{background:var(--warn);color:#fff}
+.note{font-size:14px;margin-top:8px;color:var(--mute)}.note.w{color:var(--warn)}
+.hide{display:none!important}
+.tog{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer}
+.tog input{width:22px;height:22px;accent-color:var(--acc)}
+.more{font:inherit;font-size:14px;background:none;border:0;color:var(--acc);cursor:pointer;padding:6px 2px}
+.save{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border:0;border-top:1px solid var(--line);border-radius:0;padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center}
+.save .sum{grid-column:1/-1;font-size:13px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.save .sum b{display:inline;font-family:ui-serif,"New York",Georgia,serif;font-size:16px;font-weight:600;margin-right:8px}
+.save .qrow{margin:0!important;flex-wrap:nowrap}
+@media(min-width:900px){.save{position:static;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:stretch;padding:18px}.save .sum{white-space:normal}.save .sum b{display:block;font-size:17px}.save .qrow>*{flex:1}}
+.side{display:grid;gap:16px}
+.rec{list-style:none;margin:0;padding:0}
+.rec li{padding:10px 0;border-top:1px solid var(--line)}.rec li:first-child{border-top:0}.rec a{color:inherit;text-decoration:none;font-weight:600}.rec a:hover{text-decoration:underline}.rec .m{display:block;font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.rec .acts{display:flex;gap:16px}.rec .m.w,.hint.w{color:var(--warn)}
+#waitCard{padding:12px 18px}summary{cursor:pointer;min-height:28px;font-weight:600;color:var(--acc)}
+.more{min-height:36px}
+.up{width:100%;margin-bottom:0}#topSlot:empty,#sideSlot:empty{display:none}
+input[type=password],input[type=number]{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+@media(max-width:899px){.side{display:contents}.wrap>.form{order:0}.waitfirst{order:-1}.wrap{grid-template-columns:minmax(0,1fr)}}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}label .lab{display:block}
+.money{position:relative;display:block}.money>span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mute)}.money input{padding-left:26px}
+.pocket{display:block;border:1.5px dashed light-dark(#cfc4ad,#3a3f46);border-radius:12px;padding:18px;text-align:center;cursor:pointer;background:var(--bg)}.pocket.over{border-color:var(--acc);background:var(--chip)}.pocket b{display:block;color:var(--acc)}
+.pocket:focus-within{outline:2px solid var(--acc);outline-offset:2px}.pocket input{position:absolute;opacity:0;width:1px;height:1px}
+.files{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}.files:empty{display:none}.files li{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.fn{display:flex;gap:10px;font-size:14px;margin-bottom:8px}.fn span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tag{color:var(--mute);font-size:13px}.files .more{margin-left:auto}
+.total{display:flex;justify-content:space-between;font-weight:600;padding-top:10px;border-top:1px solid var(--line);margin:12px 0 14px}
+#costBox summary{color:var(--ink);font-family:ui-serif,"New York",Georgia,serif;font-size:20px}#costBox summary span{float:right;font:14px/28px -apple-system,sans-serif;color:var(--mute)}#costBox[open] summary{margin-bottom:14px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nums b{display:block;font:600 26px/1.1 ui-serif,"New York",Georgia,serif;font-variant-numeric:tabular-nums}.nums span{font-size:13px;color:var(--mute)}
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.4);display:grid;place-items:center;z-index:8;padding:16px}.dlg .card{width:min(560px,100%);max-height:90dvh;overflow:auto}
+.dlg .toast{z-index:12}
+.lab i{font-style:normal;opacity:.8}.lab i::before{content:"· "}
+</style></head>
+<body id="cpd-app">
+<header class="top">
+  <div class="t"><h1>CPD Diary</h1><div class="sub">Courses, meetings and teaching, sent straight to your Notion</div></div>
+  <span class="pill" id="status" role="status"><i></i><span></span></span>
+</header>
+<main class="wrap">
+  <div class="form">
+    <button type="button" class="btn up hide" id="up">A new version is ready. Tap to update</button>
+    <div id="topSlot"></div>
+    <section class="card"><h2>Activity</h2>
+      <div class="row" id="regRow"><div class="lab"><span>Log again</span></div><div class="chips sm" id="regs"></div></div>
+      <label class="row" style="display:block"><span class="lab">Title</span><input type="text" id="act" placeholder="e.g. RCoA Winter Symposium"></label>
+      <div class="row grid2"><label><span class="lab">Start</span><input type="date" id="d1"></label><label><span class="lab">End <i>multi-day only</i></span><input type="date" id="d2"></label></div>
+      <div class="note" id="dates" role="status" style="margin:0 0 12px"></div>
+      <div class="row"><div class="lab"><span>Setting</span></div><div class="chips sm" data-f="setting"></div></div>
+      <div class="row"><div class="lab"><span>Category</span></div><div class="chips sm" data-f="cat"></div></div>
+      <div class="row"><div class="lab"><span>Theme</span><span>optional</span></div><div class="chips sm" data-f="theme"></div></div>
+      <div class="row grid2"><label><span class="lab">Provider</span><input type="text" id="prov" placeholder="e.g. RCoA"></label><label><span class="lab">Location</span><input type="text" id="loc" placeholder="Venue and city, or Online"></label></div>
+    </section>
+    <section class="card"><h2>Time and credits</h2>
+      <div class="row chips sm" id="quickT"></div>
+      <div class="grid2"><label><span class="lab">Hours</span><input type="number" id="hrs" min="0" step="0.5" inputmode="decimal"></label><label><span class="lab">Minutes</span><input type="number" id="mins" min="0" step="5" inputmode="numeric"></label><label><span class="lab">Stated credits</span><input type="number" id="cred" min="0" step="0.5" inputmode="decimal"></label></div>
+      <div class="note" id="crednote"></div>
+    </section>
+    <section class="card"><h2>Summary and reflection</h2>
+      <label class="row" style="display:block"><span class="lab">Summary <i>what it covered</i></span><textarea id="sum" rows="3" maxlength="6000"></textarea></label>
+      <label class="row" style="display:block"><span class="lab">Reflection <i>what will change in your practice</i></span><textarea id="refl" rows="4" maxlength="6000"></textarea></label>
+      <div class="note w" id="guard" role="status"></div>
+    </section>
+    <section class="card"><h2>Certificate, receipt or agenda</h2>
+      <label class="pocket" id="pocket"><b>Take a photo or choose files</b><span class="hint">PDF or photo, up to 5 MB each. On a Mac, drop them here.</span><input type="file" id="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple></label>
+      <ul class="files" id="files"></ul><div class="note" id="dnote" role="status"></div>
+    </section>
+    <details class="card" id="costBox"><summary>Costs and claim <span id="costSum"></span></summary>
+      <div class="grid2" id="costs"></div><div class="total"><span>Total</span><span id="tot"></span></div>
+      <div class="row"><div class="lab"><span>Funded by</span></div><div class="chips sm" data-f="fund"></div></div>
+      <div class="row"><div class="lab"><span>Claim status</span></div><div class="chips sm" data-f="claim"></div></div>
+      <label class="row" style="display:block"><span class="lab">Receipt or booking number</span><input type="text" id="rnote"></label>
+    </details>
+  </div>
+  <aside class="side">
+    <div class="save card" id="saveBar"><div class="sum"><b id="sumT"></b><span id="sumS" class="hint"></span></div><button type="button" class="btn p" id="saveBtn" disabled>Save entry</button><button type="button" class="btn ghost" id="clear">Clear</button></div>
+    <details class="card waitfirst hide" id="waitCard"><summary id="waitSum"></summary><ul class="rec" id="waiting"></ul><div class="note" id="waitNote"></div></details>
+    <section class="card hide" id="yearCard"><h2>This year</h2><div class="nums" id="yearN"></div><div class="note" id="yearT"></div></section>
+    <section class="card"><h2>In Notion</h2><div class="chips sm" id="tabs"></div><ul class="rec" id="recent"></ul><div class="note" id="recNote"></div></section>
+    <div id="sideSlot"><section class="card" id="keyCard"><h2>Notion connection</h2><p class="hint" id="keyMsg" role="status" style="margin:0 0 10px"></p>
+      <form id="keyForm"><input type="password" id="keyIn" aria-label="Notion key" placeholder="ntn_…" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="qrow"><button class="btn p" id="keyGo">Connect</button></div></form>
+      <div id="keyOn" class="hide"><button type="button" class="btn ghost" id="keyOff">Remove key from this device</button></div></section></div>
+  </aside>
+</main>
+<div class="dlg hide" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="card"><h2 id="dlgT"></h2>
+  <label class="row" style="display:block"><span class="lab">Summary</span><textarea id="dSum" rows="3" maxlength="6000"></textarea></label>
+  <label class="row" style="display:block"><span class="lab">Reflection <i>what will change in your practice</i></span><textarea id="dRefl" rows="5" maxlength="6000"></textarea></label>
+  <div class="note w" id="dGuard" role="status"></div>
+  <label class="pocket" id="dPocket"><b>Add a photo or files</b><input type="file" id="dFile" accept="application/pdf,image/jpeg,image/png,image/webp" multiple></label><div class="note" id="dHas"></div>
+  <ul class="files" id="dFiles"></ul><div class="note" id="dNote" role="status"></div>
+  <div class="qrow"><button type="button" class="btn p" id="dSave">Save</button><button type="button" class="btn ghost" id="dCancel">Cancel</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+// No entry, file, key or personal detail is stored in this repo. Entries wait in this browser, then go straight to Notion.
+{
+const APP_DB = "41ecfa3e1cf08198821cec7ab163a056", API = "https://api.notion.com/v1", NOTION_DB = "https://app.notion.com/p/" + APP_DB;
+const O = { setting:["External","Internal"], cat:["Clinical","Academic & research","Teaching","Management & leadership","Professional"], theme:["Paramedic teaching","Digital & AI","Governance & QI"], fund:["Study leave budget","Self-funded","Sponsored","Free","Other"], claim:["Not claimed","Submitted","Reimbursed","No claim needed"] };
+const LIVE = { setting:"Setting", cat:"Category", theme:"Theme", fund:"Funded by", claim:"Claim status" };
+const COSTS = [["reg","Registration"],["trav","Travel"],["acc","Accommodation"],["subs","Subsistence"],["oth","Other costs"]];
+const TEXTS = { act:"Activity", prov:"Provider", loc:"Location", rnote:"Receipt", sum:"Summary", refl:"Reflection" }, NUMS = { hrs:"Hours", mins:"Minutes", cred:"Stated credits", ...Object.fromEntries(COSTS) };
+const FCOL = { Certificate:"Certificate", Receipt:"Receipts", Agenda:"Agenda" }, MAXFILE = 5 * 1024 * 1024;
+const FIELDS = ["act","d1","d2","prov","loc","hrs","mins","cred","rnote","sum","refl",...COSTS.map(([k]) => k)];
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const localISO = (d = new Date()) => { const z = n => String(n).padStart(2,"0"); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); };
+const num = v => { const n = parseFloat(v); return isFinite(n) && n >= 0 ? n : null; };
+const gbp = n => "£" + (n || 0).toLocaleString("en-GB", { minimumFractionDigits:2, maximumFractionDigits:2 });
+const dayText = (d, y) => d ? new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day:"numeric", month:"short", ...(y ? { year:"numeric" } : {}) }) : "";
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const store = { get(k, d){ try { const v = localStorage.getItem("cpd."+k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v){ try { localStorage.setItem("cpd."+k, JSON.stringify(v)); return true; } catch { return false; } }, del(k){ try { localStorage.removeItem("cpd."+k); } catch {} } };
+
+/* ---------- Files wait in the browser's own database until they're sent ---------- */
+let dbP = null;
+const idb = () => dbP ||= new Promise((res, rej) => { const r = indexedDB.open("cpd-files", 1); r.onupgradeneeded = () => r.result.createObjectStore("f", { keyPath: "id" }); r.onsuccess = () => res(r.result); r.onerror = () => { dbP = null; rej(r.error); }; });
+const fileOp = async (mode, fn) => { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction("f", mode), q = fn(t.objectStore("f")); t.oncomplete = () => res(q?.result); t.onerror = t.onabort = () => rej(t.error); }); };
+const putFile = f => fileOp("readwrite", s => s.put(f)), getFile = id => fileOp("readonly", s => s.get(id)), dropFiles = l => (l || []).length ? fileOp("readwrite", s => { l.forEach(f => s.delete(f.id)); }).catch(() => {}) : null;
+async function prepare(f){
+  const pdf = /pdf/.test(f.type) || /\.pdf$/i.test(f.name), img = /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name);
+  if (!pdf && !img) throw Error(f.name + " isn't a PDF or photo.");
+  let blob = f, name = f.name, type = pdf ? "application/pdf" : f.type;
+  if (img) {
+    const url = URL.createObjectURL(f), im = new Image();
+    try { im.src = url; await im.decode(); } catch { throw Error("This browser can't open " + f.name + ". Save it as a JPEG or PDF first."); } finally { setTimeout(() => URL.revokeObjectURL(url), 5000); }
+    for (const [side, q] of [[2400, .85], [1600, .75]]) {
+      const k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      blob = await new Promise(r => c.toBlob(r, "image/jpeg", q)); if (blob && blob.size < MAXFILE) break;
+    }
+    if (!blob) throw Error("Couldn't read " + f.name + "."); type = "image/jpeg"; name = name.replace(/\.[^.]+$/, "") + ".jpg";
+  }
+  if (blob.size >= MAXFILE) throw Error(f.name + " is over 5 MB, the limit on Notion's free plan. Save a smaller PDF, or a photo of the page.");
+  const id = newId(), kind = /receipt|invoice|booking|payment/i.test(name) ? "Receipt" : /agenda|programme|program|schedule/i.test(name) ? "Agenda" : "Certificate";
+  await putFile({ id, at: Date.now(), type, data: await blob.arrayBuffer() });
+  return { id, name: name.slice(-90), type, size: blob.size, kind };
+}
+const sizeText = n => n > 1e6 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+const filesHTML = (list, taken = {}) => list.map(f => `<li><div class="fn"><span>${esc(f.name)}</span><span class="tag">${sizeText(f.size)}</span></div><div class="chips">${Object.keys(FCOL).filter(k => !taken[k]).map(k => `<button type="button" class="chip" data-fid="${f.id}" data-kind="${k}" aria-pressed="${f.kind === k}">${k}</button>`).join("")}<button type="button" class="more" data-frm="${f.id}">Remove</button></div></li>`).join("");
+async function takeFiles(list, into, note, after){
+  const errs = []; note.className = "note"; note.textContent = "Adding…";
+  for (const f of [...list]) try { into().push(await prepare(f)); } catch (e) { errs.push(e.message || "Couldn't store " + f.name + " on this device."); }
+  note.className = "note" + (errs.length ? " w" : ""); note.textContent = errs.join(" "); after();
+}
+
+/* ---------- State ---------- */
+const blank = () => ({ ...Object.fromEntries(FIELDS.map(k => [k, ""])), d1: localISO(), setting:"External", cat:null, theme:[], fund:null, claim:"No claim needed", claimSet:false, files:[] });
+let key = store.get("key", ""), keyErr = "", editing = null, sending = null, lastErr = "", listMode = "recent", dayShown = localISO();
+const queue = () => store.get("queue", []), saveQueue = q => store.set("queue", q);
+const patchItem = (id, p) => { const q = queue(), i = q.find(x => x.id === id); if (!i) return false; Object.assign(i, p); return saveQueue(q); };
+let s = (() => {
+  const d = store.get("draft", null), q = queue(), fresh = d && Date.now() - (d._t || 0) < 7 * 864e5;
+  if (fresh && d._e && q.some(x => x.id === d._e)) editing = d._e;
+  if (q.some(x => x.edit && x.id !== editing)) saveQueue(q.map(x => x.id === editing ? x : { ...x, edit: false }));
+  if (!fresh || !(d.act || d.sum || d.refl || d.files?.length) || (d._e && !editing)) return blank();
+  const o = { ...blank(), ...d }; delete o._t; delete o._e; return o;
+})();
+const saveDraft = () => store.set("draft", { ...s, _t: Date.now(), ...(editing ? { _e: editing } : {}) });
+function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 3800); }
+function guard(t){
+  const h = [];
+  if (/\b\d{3}[\s-]?\d{3}[\s-]?\d{4}\b/.test(t)) h.push("what looks like an NHS number");
+  if (/\b[A-Z]{1,4}\d{6,}\b/i.test(t)) h.push("what looks like a hospital number");
+  if (/\bDOB\b|date of birth/i.test(t)) h.push("a date of birth");
+  return h.join(", ");
+}
+
+/* ---------- The form ---------- */
+$("costs").innerHTML = COSTS.map(([k, l]) => `<label><span class="lab">${l}</span><span class="money"><span>£</span><input type="number" id="${k}" min="0" step="0.01" inputmode="decimal"></span></label>`).join("");
+const total = c => COSTS.reduce((a, [k]) => a + (num(c[k]) || 0), 0);
+const hoursOf = c => (num(c.hrs) || 0) + (num(c.mins) || 0) / 60;
+const creditsOf = c => num(c.cred) ?? Math.round(hoursOf(c) * 2) / 2;
+function chips(){
+  for (const box of document.querySelectorAll(".chips[data-f]")) { const f = box.dataset.f; box.innerHTML = O[f].map(v => `<button type="button" class="chip" data-f="${f}" data-v="${esc(v)}" aria-pressed="${f === "theme" ? s.theme.includes(v) : s[f] === v}">${esc(v)}</button>`).join(""); }
+  $("quickT").innerHTML = [["30 min",0,30],["1 h",1,0],["2 h",2,0],["3 h",3,0],["Half day",4,0],["Full day",8,0]].map(([l, h, m]) => `<button type="button" class="chip" data-h="${h}" data-m="${m}" aria-pressed="${hoursOf(s) > 0 && Math.abs(hoursOf(s) - h - m / 60) < .001}">${l}</button>`).join("");
+}
+const entries = () => store.get("entries", []);
+function regulars(){
+  const g = new Map();
+  for (const e of entries()) { const k = e.act.toLowerCase().replace(/^weekly /, "").replace(/[^a-z0-9]+/g, " ").trim(); if (!k) continue; const x = g.get(k); if (x) x.n++; else g.set(k, { e, n: 1 }); }   // newest first, so the first seen is the latest
+  return [...g.values()].filter(x => x.n > 1).sort((a, b) => b.n - a.n).concat([...g.values()].filter(x => x.n === 1 && (x.e.setting === "Internal" || x.e.cat === "Teaching"))).slice(0, 6).map(x => x.e);
+}
+function render(){
+  for (const k of FIELDS) if ($(k).value !== String(s[k])) $(k).value = s[k];
+  chips(); $("files").innerHTML = filesHTML(s.files);
+  const r = editing ? [] : regulars(); $("regRow").classList.toggle("hide", !r.length); $("regs").innerHTML = r.map(e => `<button type="button" class="chip" data-reg="${esc(e.id)}" aria-pressed="false">${esc(e.act.length > 34 ? e.act.slice(0, 32) + "…" : e.act)}</button>`).join("");
+  update();
+}
+function update(){
+  const t = total(s), h = hoursOf(s), c = num(s.cred);
+  if (!s.claimSet) { const want = t > 0 ? "Not claimed" : "No claim needed"; if (s.claim !== want) { s.claim = want; chips(); } }
+  $("tot").textContent = gbp(t); $("costSum").textContent = t ? gbp(t) : "none";
+  $("crednote").textContent = c != null ? `${c} credit${c === 1 ? "" : "s"}, as stated by the provider.` : h ? `Counts as ${creditsOf(s)} credit${creditsOf(s) === 1 ? "" : "s"}, from the time.` : "Credits come from the time unless the provider states a number.";
+  const badDates = s.d1 && s.d2 && s.d2 < s.d1, g = guard(s.sum + "\n" + s.refl), end = s.d2 || s.d1;
+  const clash = s.d1 && s.act.trim() ? [...entries(), ...queue().filter(x => x.kind === "new" && x.id !== editing).map(x => x.c)].filter(e => e.d1 && e.d1 <= end && (e.d2 || e.d1) >= s.d1).map(e => e.act) : [];
+  $("dates").textContent = badDates ? "The end date is before the start." : clash.length ? "Already logged for these dates: " + [...new Set(clash)].slice(0, 3).join("; ") + ". Check it isn't the same event." : ""; $("dates").classList.toggle("w", !!badDates || !!clash.length);
+  $("guard").textContent = g ? "Remove before saving: " + g + "." : "";
+  $("sumT").textContent = (editing ? "Editing: " : "") + (s.act.trim() || "New entry");
+  $("sumS").textContent = s.act.trim() ? [dayText(s.d1) + (s.d2 && s.d2 !== s.d1 ? " – " + dayText(s.d2) : ""), c != null || h ? creditsOf(s) + " cr" : "", s.cat, s.files.length ? s.files.length + " file" + (s.files.length === 1 ? "" : "s") : ""].filter(Boolean).join(" · ") : "Add a title to start";
+  $("saveBtn").disabled = !s.act.trim() || !s.d1 || badDates || !!g; $("saveBtn").textContent = editing ? "Save changes" : "Save entry"; $("clear").textContent = editing ? "Cancel" : "Clear";
+  saveDraft();
+}
+for (const k of FIELDS) $(k).addEventListener("input", e => { s[k] = e.target.value; if (["hrs","mins"].includes(k)) chips(); update(); });
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const d = b.dataset, inDlg = !!b.closest("#dlg"), list = inDlg ? dlg?.files : s.files, again = inDlg ? drawDlg : render;
+  if (d.f) { const f = d.f, v = d.v; if (f === "theme") s.theme = s.theme.includes(v) ? s.theme.filter(x => x !== v) : [...s.theme, v]; else s[f] = s[f] === v && f !== "setting" && f !== "claim" ? null : v; if (f === "claim") s.claimSet = true; chips(); update(); }
+  else if (d.h) { s.hrs = d.h; s.mins = d.m === "0" ? "" : d.m; render(); }
+  else if (d.reg) { const r = entries().find(x => x.id === d.reg); if (!r) return; Object.assign(s, { act: r.act, setting: r.setting || s.setting, cat: r.cat, theme: [...r.theme], prov: r.prov, loc: r.loc, hrs: r.hrs || "", mins: r.mins || "", cred: "" }); render(); toast("Filled in from last time. Check the date and time."); }
+  else if (d.kind) { const f = list?.find(x => x.id === d.fid); if (f) { f.kind = d.kind; again(); } }
+  else if (d.frm) { const i = list?.findIndex(x => x.id === d.frm); if (i >= 0) { const [f] = list.splice(i, 1); again(); if (!queue().some(q => q.c.files.some(x => x.id === f.id))) dropFiles([f]); } }
+});
+function reset(keepFiles){ if (!keepFiles) { const held = new Set(queue().flatMap(q => q.c.files.map(f => f.id))); dropFiles(s.files.filter(f => !held.has(f.id))); } s = blank(); $("dnote").textContent = ""; $("costBox").open = false; render(); }
+$("clear").addEventListener("click", () => { if (editing) { patchItem(editing, { edit: false }); editing = null; reset(); drawQueue(); flush(); } else reset(); });
+const addTo = l => takeFiles(l, () => s.files, $("dnote"), () => { if (s.files.some(f => f.kind === "Receipt")) $("costBox").open = true; render(); });
+const pocketOn = (el, fn) => { for (const t of ["dragenter","dragover"]) el.addEventListener(t, e => { e.preventDefault(); el.classList.add("over"); }); for (const t of ["dragleave","drop"]) el.addEventListener(t, e => { e.preventDefault(); el.classList.remove("over"); }); el.addEventListener("drop", e => fn([...e.dataTransfer.files])); };
+$("file").addEventListener("change", e => { const l = [...e.target.files]; e.target.value = ""; addTo(l); }); pocketOn($("pocket"), addTo);
+for (const t of ["dragover","drop"]) addEventListener(t, e => e.preventDefault());     // a near miss shouldn't replace the app with the PDF
+document.addEventListener("paste", e => { const l = [...(e.clipboardData?.files || [])]; if (l.length) { e.preventDefault(); dlg ? addDlg(l) : addTo(l); } });
+
+/* ---------- Notion ---------- */
+const chunks = t => t.match(/[\s\S]{1,1900}/g) || [], rich = t => chunks(t.trim()).map(content => ({ text: { content } }));
+function props(c, ups = []){
+  const p = { "Date": { date: { start: c.d1, ...(c.d2 && c.d2 !== c.d1 ? { end: c.d2 } : {}) } } };
+  for (const [k, n] of Object.entries(TEXTS)) if (c[k].trim()) p[n] = k === "act" ? { title: rich(c[k]) } : { rich_text: rich(c[k]) };
+  for (const [k, n] of Object.entries(NUMS)) if (num(c[k]) != null) p[n] = { number: num(c[k]) };
+  for (const k of ["setting","cat","fund","claim"]) if (c[k]) p[LIVE[k]] = { select: { name: c[k] } };
+  if (c.theme.length) p.Theme = { multi_select: c.theme.map(name => ({ name })) };
+  return { ...p, ...fileProps(ups) };
+}
+function fileProps(ups){ const p = {}; for (const u of ups) (p[FCOL[u.kind]] ||= { files: [] }).files.push({ type: "file_upload", file_upload: { id: u.up }, name: u.name }); return p; }
+const textOf = v => (v?.title || v?.rich_text || []).map(r => r.plain_text ?? r.text?.content ?? "").join("");
+const sig = p => JSON.stringify([p.Date?.date?.start, p.Date?.date?.end || "", ...Object.values(TEXTS).map(n => textOf(p[n]).trim()), ...Object.values(NUMS).map(n => p[n]?.number ?? null), ...Object.values(LIVE).map(n => p[n]?.select?.name || (p[n]?.multi_select || []).map(o => o.name).sort().join("+"))]);
+async function api(method, path, body, ms = 20000){
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms), form = body instanceof FormData;
+  try {
+    const r = await fetch(API + path, { method, cache: "no-store", signal: ctl.signal, headers: { Authorization: "Bearer " + key, "Notion-Version": "2022-06-28", ...(form ? {} : { "Content-Type": "application/json" }) }, body: form ? body : body && JSON.stringify(body) });
+    const j = await r.json().catch(() => null); if (r.ok && j) return j;
+    throw { status: r.ok ? 0 : r.status, message: String(j?.message || "").slice(0, 200) };
+  } catch (e) { throw typeof e?.status === "number" ? e : { status: 0, message: "" }; } finally { clearTimeout(timer); }
+}
+// Notion drops an upload that isn't attached within an hour, so older ones are sent again
+async function upload(item){
+  const done = [];
+  for (const f of item.c.files) {
+    const have = item.ups?.[f.id];
+    if (have && Date.now() - have.at < 45 * 60000) { done.push({ ...f, up: have.up }); continue; }
+    const rec = await getFile(f.id).catch(() => null); if (!rec) throw { status: 400, message: f.name + " is no longer on this device. Edit the entry, remove it and add it again." };
+    const ext = (f.name.match(/\.[a-z0-9]+$/i) || [f.type === "application/pdf" ? ".pdf" : ".jpg"])[0].toLowerCase(), name = /^(image|img|photo)?[\s_-]*\d*\.\w+$/i.test(f.name) ? f.kind + " " + (item.c.d1 || localISO()) + ext : f.name;
+    const u = await api("POST", "/file_uploads", { filename: name, content_type: f.type });
+    const form = new FormData(); form.append("file", new Blob([rec.data], { type: f.type }), name);
+    const r = await api("POST", `/file_uploads/${u.id}/send`, form, 120000); if (r.status && r.status !== "uploaded") throw { status: 0 };
+    item.ups = { ...item.ups, [f.id]: { up: u.id, at: Date.now() } }; patchItem(item.id, { ups: item.ups }); done.push({ ...f, name, up: u.id });
+  }
+  return done;
+}
+const sentIds = () => store.get("sent", []);
+function finish(item, page){
+  store.set("sent", [page.id, ...sentIds().filter(i => i !== page.id)].slice(0, 300));
+  if (!saveQueue(queue().filter(x => x.id !== item.id))) throw { status: -1 };
+  dropFiles(item.c.files); const row = rowOf(page); store.set("entries", [row, ...entries().filter(r => r.id !== row.id)].sort((a, b) => a.d1 < b.d1 ? 1 : -1));
+}
+async function findSent(item){
+  const known = new Set(sentIds()), want = sig(props(item.c)), at = ms => new Date(ms).toISOString();
+  const r = await api("POST", `/databases/${APP_DB}/query`, { page_size: 100, filter: { and: [{ property: "Date", date: { equals: item.c.d1 } }, { timestamp: "created_time", created_time: { on_or_after: at(item.tried - 120000) } }, { timestamp: "created_time", created_time: { on_or_before: at(item.tried + 180000) } }] } });
+  return r.results.find(p => !known.has(p.id) && sig(p.properties) === want) || null;
+}
+// Additions to an entry that's already in Notion never replace something written there since
+async function sendAddition(item){
+  const page = await api("GET", "/pages/" + item.page), P = page.properties, out = {};
+  if (page.archived || page.in_trash) throw { status: 400, message: "that entry has been deleted in Notion." };
+  for (const [k, n] of [["sum","Summary"],["refl","Reflection"]]) { const now = textOf(P[n]).trim(), mine = item.c[k].trim(), was = item.base[k].trim(); if (mine === was || now === mine) continue; if (now !== was) throw { status: 400, message: n + " was changed in Notion since. Copy yours across there." }; out[n] = { rich_text: rich(mine) }; }
+  const todo = item.c.files.filter(f => { const have = P[FCOL[f.kind]]?.files || []; if (!have.length) return true; if (item.att && have.length === item.c.files.filter(x => x.kind === f.kind).length) return false; throw { status: 400, message: "it already has a file under " + f.kind + ". Add this one in Notion." }; });
+  if (!Object.keys(out).length && !todo.length) return page;
+  const ups = await upload({ ...item, c: { ...item.c, files: todo } }); if (ups.length) patchItem(item.id, { att: true });
+  return api("PATCH", "/pages/" + item.page, { properties: { ...out, ...fileProps(ups) } });
+}
+const SETTLE = 25000; let retryT = 0; const later = ms => { clearTimeout(retryT); retryT = setTimeout(flush, ms); };
+const why404 = "The key can't see your CPD database. In Notion, give the Logbook connection access to CPD as well.", why403 = "The key isn't allowed to do that. In Notion, turn on Read, Insert and Update content for the connection.", why401 = "Notion didn't accept the key. Paste a new one below.";
+async function flush(){
+  if (!key || keyErr || sending || navigator.onLine === false || !queue().some(x => !x.edit && !x.hold)) { drawQueue(); return; }
+  const run = async lock => {
+    if (lock === null) return; const skip = new Set();
+    for (;;) {
+      const item = queue().find(x => !x.edit && !x.hold && !skip.has(x.id)); if (!item) break;
+      sending = item.id; drawQueue();
+      try {
+        if (item.kind === "add") { finish(item, await sendAddition(item)); lastErr = ""; continue; }
+        if (item.tried) {
+          const wait = item.tried + SETTLE - Date.now(); if (wait > 0) { skip.add(item.id); later(Math.min(wait, SETTLE) + 500); continue; }
+          const page = await findSent(item); if (page) { finish(item, page); continue; }
+          patchItem(item.id, { tried: 0 });
+        }
+        const ups = await upload(item);
+        if (!patchItem(item.id, { tried: Date.now() })) { lastErr = "This device's storage is full, so sending is paused."; break; }
+        let page; try { page = await api("POST", "/pages", { parent: { database_id: APP_DB }, properties: props(item.c, ups) }); }
+        catch (e) { if (e.status >= 400 && e.status < 500 && e.status !== 408) patchItem(item.id, { tried: 0 }); throw e; }
+        finish(item, page); lastErr = "";
+      } catch (e) {
+        if (e.status === 401) { keyErr = why401; break; }
+        if (e.status === 403 || (e.status === 404 && item.kind !== "add")) { keyErr = e.status === 404 ? why404 : why403; break; }
+        if (e.status === 400 || e.status === 404) { skip.add(item.id); patchItem(item.id, { hold: e.message || "Notion refused this entry.", ups: null }); continue; }
+        lastErr = e.status === 429 ? "Notion is busy. Trying again shortly." : e.status === -1 ? "This device's storage is full." : ""; later(30000); break;
+      }
+    }
+  };
+  try { if (navigator.locks) await navigator.locks.request("cpd-send", { ifAvailable: true }, run); else await run(true); }
+  finally { sending = null; drawQueue(); drawList(); drawKey(); render(); }
+}
+const savedText = () => !key || keyErr ? "Saved on this device. Connect Notion to send it." : navigator.onLine === false ? "Saved on this device. It sends when you're back online." : "Saved. Sending to Notion.";
+function save(){
+  if ($("saveBtn").disabled) return;
+  const c = JSON.parse(JSON.stringify(s)), q = queue(), old = editing && q.find(x => x.id === editing);
+  if (old) Object.assign(old, { c, edit: false, hold: "", tried: 0, ups: null }); else q.push({ id: newId(), kind: "new", at: Date.now(), tried: 0, c });
+  if (!saveQueue(q)) { toast("Couldn't save: this device's storage is full or blocked. Your entry is still on screen."); return; }
+  editing = null; reset(true); drawQueue(); window.scrollTo({ top: 0 }); toast(savedText()); navigator.storage?.persist?.().catch(() => {}); flush();
+}
+$("saveBtn").addEventListener("click", save);
+document.addEventListener("keydown", e => { if (e.key === "s" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); dlg ? saveDlg() : save(); } if (e.key === "Escape" && dlg) closeDlg(true); });
+
+/* ---------- Waiting ---------- */
+let sureDel = ""; const fixed = x => x.id === sending || x.id === editing || (x.tried && !x.hold);
+function drawQueue(){
+  const q = queue(), n = q.length, held = q.filter(x => x.hold).length;
+  $("waitCard").classList.toggle("hide", !n); $("waitSum").textContent = `${n} waiting to send` + (held ? ` (${held} need${held === 1 ? "s" : ""} a look)` : ""); if (held && !drawQueue.held) $("waitCard").open = true; drawQueue.held = held;
+  $("waiting").innerHTML = q.map(x => { const st = x.id === sending ? "Sending…" : x.id === editing ? "Being edited" : x.hold ? "Not sent: " + x.hold : x.tried ? "Checking whether it arrived" : x.kind === "add" ? "Addition waiting to send" : "Waiting to send";
+    return `<li><b>${esc(x.kind === "add" ? x.title : x.c.act)}</b><span class="m${x.hold ? " w" : ""}">${esc([x.c.d1 && dayText(x.c.d1), x.c.files.length ? x.c.files.length + " file" + (x.c.files.length === 1 ? "" : "s") : "", st].filter(Boolean).join(" · "))}</span>${fixed(x) ? "" : `<span class="acts"><button type="button" class="more" data-edit="${x.id}">Edit</button><button type="button" class="more" data-del="${x.id}">${sureDel === x.id ? "Tap again to delete" : "Delete"}</button></span>`}</li>`; }).join("");
+  $("waitNote").textContent = lastErr || "Only on this device until sent. Keep the app installed, and open it when you have signal.";
+  const off = navigator.onLine === false, w = n ? `${n} waiting to send` : "", [cls, txt] = !key ? ["bad", w || "Not connected"] : keyErr ? ["bad", w || "Reconnect Notion"] : sending ? ["", "Sending…"] : off ? ["", w ? "Offline · " + w : "Offline, ready to log"] : n ? ["bad", w] : ["on", "All in Notion"];
+  $("status").className = "pill " + cls; $("status").lastElementChild.textContent = txt;
+}
+$("waiting").addEventListener("click", e => {
+  const ed = e.target.dataset.edit, del = e.target.dataset.del, x = queue().find(i => i.id === (ed || del)); if (!x || fixed(x)) return drawQueue();
+  if (ed && x.kind === "add") return openDlg({ id: x.page, act: x.title, sum: x.base.sum, refl: x.base.refl, has: x.has || {} }, x);
+  if (ed) { if (editing || s.act || s.sum || s.refl || s.files.length) return toast("Save or clear the entry on screen first."); patchItem(ed, { edit: true }); editing = ed; s = { ...blank(), ...x.c }; render(); drawQueue(); window.scrollTo({ top: 0 }); }
+  if (del) { if (sureDel !== del) { sureDel = del; drawQueue(); setTimeout(() => { if (sureDel === del) { sureDel = ""; drawQueue(); } }, 5000); } else { sureDel = ""; if (saveQueue(queue().filter(i => i.id !== del))) dropFiles(x.c.files); drawQueue(); drawList(); } }
+});
+
+/* ---------- What's in Notion ---------- */
+function rowOf(p){ const v = p.properties, sel = n => v[n]?.select?.name || null, has = {}; for (const [k, n] of Object.entries(FCOL)) if (v[n]?.files?.length) has[k] = 1;
+  return { id: p.id, u: p.url || "", act: textOf(v.Activity), d1: v.Date?.date?.start?.slice(0, 10) || "", d2: v.Date?.date?.end?.slice(0, 10) || "", setting: sel("Setting"), cat: sel("Category"), theme: (v.Theme?.multi_select || []).map(o => o.name), prov: textOf(v.Provider), loc: textOf(v.Location), hrs: v.Hours?.number ?? "", mins: v.Minutes?.number ?? "", cred: v["Stated credits"]?.number ?? "", sum: textOf(v.Summary), refl: textOf(v.Reflection), has }; }
+function yearStart(){ const d = new Date(), y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return y + "-04-01"; }
+function drawList(){
+  const all = entries(), y = yearStart(), yr = all.filter(e => e.d1 >= y), sum = f => yr.filter(f).reduce((a, e) => a + creditsOf(e), 0), pend = new Set(queue().filter(x => x.kind === "add").map(x => x.page)), bare = yr.filter(e => !e.refl.trim());
+  $("yearCard").classList.toggle("hide", !yr.length); $("yearT").textContent = "Appraisal year from 1 April " + y.slice(0, 4);
+  $("yearN").innerHTML = [[sum(() => true), "credits"], [sum(e => e.setting === "External"), "external"], [sum(e => e.setting === "Internal"), "internal"]].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join("");
+  $("tabs").innerHTML = [["recent","Recent"],["bare",`No reflection (${bare.length})`]].map(([k, l]) => `<button type="button" class="chip" data-list="${k}" aria-pressed="${listMode === k}">${l}</button>`).join("");
+  const rows = (listMode === "bare" ? bare.slice(0, 40) : all.slice(0, 8));
+  $("recent").innerHTML = rows.length ? rows.map(e => `<li><a href="${esc(/^https:\/\/[a-z.]*notion\.(so|com)\//.test(e.u) ? e.u : NOTION_DB)}" target="_blank" rel="noopener">${esc(e.act || "Untitled")}</a><span class="m">${esc([dayText(e.d1, 1), creditsOf(e) ? creditsOf(e) + " cr" : "", e.cat, pend.has(e.id) ? "addition waiting" : ""].filter(Boolean).join(" · "))}</span>${pend.has(e.id) || (e.refl.trim() && Object.keys(FCOL).every(k => e.has[k])) ? "" : `<button type="button" class="more" data-add="${esc(e.id)}">${e.refl.trim() ? "Add files" : "Add reflection or files"}</button>`}</li>`).join("") : `<li><span class="m">${!key ? "Shows once Notion is connected" : listMode === "bare" ? "Every entry this year has a reflection" : "Nothing yet"}</span></li>`;
+  const at = store.get("listAt", 0); $("recNote").textContent = at ? "Checked with Notion " + new Date(at).toLocaleString("en-GB", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) : "";
+}
+$("tabs").addEventListener("click", e => { const k = e.target.dataset.list; if (k) { listMode = k; drawList(); } });
+$("recent").addEventListener("click", e => { const x = entries().find(r => r.id === e.target.dataset.add); if (x) openDlg(x); });
+
+/* ---------- Adding to an entry already in Notion ---------- */
+let dlg = null, dlgFrom = null;
+function openDlg(e, item){
+  if (item && !patchItem(item.id, { edit: true })) return;
+  const d = !item && store.get("dlg", null), keep = d && d.id === e.id ? d : null;
+  dlg = { id: e.id, title: e.act, base: { sum: e.sum, refl: e.refl }, has: e.has, item: item?.id || null, sum: item?.c.sum ?? keep?.sum ?? e.sum, refl: item?.c.refl ?? keep?.refl ?? e.refl, files: (item?.c.files || keep?.files || []).map(f => ({ ...f })) };
+  dlgFrom = document.activeElement; $("dlgT").textContent = e.act || "Untitled"; $("dSum").value = dlg.sum; $("dRefl").value = dlg.refl; $("dNote").textContent = ""; $("dlg").classList.remove("hide"); drawDlg(); $("dRefl").focus(); drawQueue();
+}
+function drawDlg(){
+  if (!dlg) return; const free = Object.keys(FCOL).filter(k => !dlg.has[k]); for (const f of dlg.files) if (!free.includes(f.kind) && free.length) f.kind = free[0];
+  $("dFiles").innerHTML = filesHTML(dlg.files, dlg.has); $("dPocket").classList.toggle("hide", !free.length); const had = Object.keys(dlg.has); $("dHas").textContent = had.length ? "Already in Notion: " + had.join(", ").toLowerCase() + "." : "";
+  const g = guard($("dSum").value + "\n" + $("dRefl").value); $("dGuard").textContent = g ? "Remove before saving: " + g + "." : "";
+  $("dSave").disabled = !!g || !(dlg.files.length || $("dSum").value.trim() !== dlg.base.sum.trim() || $("dRefl").value.trim() !== dlg.base.refl.trim());
+  if (!dlg.item) store.set("dlg", { ...dlg, sum: $("dSum").value, refl: $("dRefl").value });
+}
+function closeDlg(cancel){ if (!dlg) return; if (dlg.item && cancel) patchItem(dlg.item, { edit: false }); if (!dlg.item) { if (cancel) dropFiles(dlg.files); store.del("dlg"); } dlg = null; $("dlg").classList.add("hide"); dlgFrom?.focus?.(); drawQueue(); if (cancel) flush(); }
+function saveDlg(){
+  drawDlg(); if (!dlg || $("dSave").disabled) return;
+  const c = { sum: $("dSum").value, refl: $("dRefl").value, files: dlg.files }, q = queue(), old = q.find(x => x.id === dlg.item);
+  if (old) Object.assign(old, { c, edit: false, hold: "", ups: null, att: false }); else q.push({ id: newId(), kind: "add", at: Date.now(), page: dlg.id, title: dlg.title, base: dlg.base, has: dlg.has, c });
+  if (!saveQueue(q)) { $("dNote").textContent = "Couldn't save: this device's storage is full or blocked."; return; }
+  closeDlg(false); drawQueue(); drawList(); toast(savedText()); flush();
+}
+const addDlg = l => takeFiles(l, () => dlg.files, $("dNote"), drawDlg);
+for (const k of ["dSum","dRefl"]) $(k).addEventListener("input", drawDlg);
+$("dFile").addEventListener("change", e => { const l = [...e.target.files]; e.target.value = ""; addDlg(l); }); pocketOn($("dPocket"), addDlg);
+$("dSave").addEventListener("click", saveDlg); $("dCancel").addEventListener("click", () => closeDlg(true));
+
+/* ---------- Connection ---------- */
+function useOptions(o){ if (o) for (const k of Object.keys(LIVE)) if (o[k]?.length) O[k] = o[k]; }
+async function readOptions(){
+  const db = await api("GET", "/databases/" + APP_DB), o = {}; for (const [k, n] of Object.entries(LIVE)) { const p = db.properties?.[n], l = (p?.select || p?.multi_select)?.options; if (l) o[k] = l.map(x => x.name); }
+  if (!o.cat) throw { status: 404 }; store.set("opts", o); useOptions(o);
+}
+async function refresh(){
+  if (!key || keyErr || navigator.onLine === false) return;
+  try {
+    await readOptions(); let rows = [], cur;
+    for (let i = 0; i < 4; i++) { const r = await api("POST", `/databases/${APP_DB}/query`, { page_size: 100, ...(cur ? { start_cursor: cur } : {}), sorts: [{ property: "Date", direction: "descending" }] }); rows.push(...r.results.map(rowOf)); if (!r.has_more) break; cur = r.next_cursor; }
+    if (store.set("entries", rows)) store.set("listAt", Date.now()); render();
+  } catch (e) { if (e.status === 401) keyErr = why401; else if (e.status === 404) keyErr = why404; }
+  drawList(); drawQueue(); drawKey();
+}
+function drawKey(){
+  const need = !key || !!keyErr; $("keyForm").classList.toggle("hide", !need); $("keyOn").classList.toggle("hide", need);
+  $("keyMsg").textContent = keyErr || (key ? "Connected. The key is kept on this device only." : "Paste the same Notion key you use for the Logbook. You can log entries before connecting; they wait here."); $("keyMsg").classList.toggle("w", !!keyErr);
+  const c = $("keyCard"), home = need ? $("topSlot") : $("sideSlot"); if (c.parentElement !== home) home.append(c);
+}
+async function connect(v){
+  const old = key; key = v; $("keyGo").disabled = true; $("keyMsg").textContent = "Connecting…";
+  try { await readOptions(); keyErr = ""; store.set("key", v); $("keyIn").value = ""; toast("Connected to your CPD database."); }
+  catch (e) { key = old; keyErr = e.status === 401 ? "Notion didn't accept that key. Check you copied all of it." : e.status === 403 ? why403 : e.status === 404 ? "The key works, but can't see your CPD database. In Notion, give the Logbook connection access to CPD as well." : "Couldn't reach Notion. Try again with a better signal."; }
+  $("keyGo").disabled = false; drawKey(); drawQueue(); if (!keyErr) { refresh(); flush(); }
+}
+$("keyForm").addEventListener("submit", e => { e.preventDefault(); const v = $("keyIn").value.trim(); if (!/^(ntn_|secret_)[A-Za-z0-9]{20,}$/.test(v)) { keyErr = "That doesn't look like a Notion key. It starts with ntn_."; drawKey(); return; } connect(v); });
+$("keyOff").addEventListener("click", () => { key = ""; keyErr = ""; store.del("key"); drawKey(); drawQueue(); toast("Key removed from this device. Waiting entries are kept."); });
+
+/* ---------- Start, wake and update ---------- */
+function wake(){ if (dayShown !== localISO()) { if (!s.act && !editing && s.d1 === dayShown) s.d1 = localISO(); dayShown = localISO(); render(); } if (key && keyErr) { keyErr = ""; drawKey(); } flush().then(refresh); update_(); }
+addEventListener("online", wake); addEventListener("offline", drawQueue); addEventListener("storage", e => { if (e.key === "cpd.queue") { drawQueue(); drawList(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+setInterval(() => { if (!document.hidden && queue().length) flush(); }, 60000);
+const mine = [...document.querySelectorAll("script:not([src]),style")].map(e => e.textContent);
+async function update_(){
+  if (!navigator.serviceWorker?.controller) return;
+  try { const r = await fetch("./", { cache: "no-cache", headers: { "x-fresh": "1" } }); if (!r.ok) return; const t = await r.text(); if (!t.includes('id="cpd-app"') || mine.every(x => t.includes(x))) return;
+    const c = await caches.open("cpd-v1"); await c.put("./", new Response(t, { headers: { "Content-Type": "text/html; charset=utf-8" } })); $("up").classList.remove("hide"); $("up").onclick = () => location.reload(); } catch {}
+}
+// Files nothing refers to any more, such as from an abandoned draft
+async function tidy(){ const held = new Set([...s.files, ...queue().flatMap(q => q.c.files), ...(store.get("dlg", null)?.files || [])].map(f => f.id)), all = await fileOp("readonly", o => o.getAll()).catch(() => []); dropFiles((all || []).filter(f => !held.has(f.id) && Date.now() - f.at > 864e5)); }
+useOptions(store.get("opts", null)); render(); drawKey(); drawList(); drawQueue(); tidy();
+{ let lb = ""; try { lb = JSON.parse(localStorage.getItem("lb.key") || '""'); } catch {} if (!key && lb && navigator.onLine !== false) connect(lb); else flush().then(refresh); }   // on a Mac browser the Logbook's key is already here
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").then(() => update_()).catch(() => {});
+}
+</script></body></html>

@@ -26,4 +26,8 @@ Repository secrets needed (Settings → Secrets and variables → Actions): `CLW
 
 `logbook/` is a third, separate app: an anonymised anaesthetic case log at https://mattevans133.github.io/leave-planner/logbook/. It works offline. Cases wait in the browser until there is signal, then go straight from the device to the Anaesthetic Logbook database in Notion. No cases are stored in this repo or in a gist.
 
-It needs its own Notion connection with read, insert and update content, given access to the Anaesthetic Logbook only. The key is pasted into the app on each device and stays in that browser. If a reply is lost, the app checks Notion before sending a case again, so patchy signal doesn't create duplicates.
+It needs its own Notion connection with read, insert and update content, given access to the Anaesthetic Logbook (and CPD, for the app below) and nothing else. The key is pasted into the app on each device and stays in that browser. If a reply is lost, the app checks Notion before sending a case again, so patchy signal doesn't create duplicates.
+
+## CPD Diary
+
+`cpd/` is a fourth app: a CPD record at https://mattevans133.github.io/leave-planner/cpd/. It works like the Logbook: offline first, then straight from the device to the CPD database in Notion, using the same Notion key. Certificates, receipts and agendas (PDF or photo, up to 5 MB each) wait in the browser and upload with the entry. Reflections and files can be added later to entries already in Notion; anything changed in Notion meanwhile is never overwritten. No entries or files are stored in this repo or in a gist.
