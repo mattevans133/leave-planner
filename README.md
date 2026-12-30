@@ -21,3 +21,9 @@ Repository secrets needed (Settings → Secrets and variables → Actions): `CLW
 `fitness/` is a second, separate app: a private training journal at https://mattevans133.github.io/leave-planner/fitness/. It uses the same GitHub key as Planner, keeps its data in its own secret gist (`fitness.json` and `health.json`), and reads planned workouts from the planner's gist without changing it. No personal data is stored in this repo.
 
 `.github/workflows/fitness.yml` runs `scripts/fitness_sync.mjs` through the day. An iPhone Shortcut writes food, weight and workouts to `apple.txt` in the gist, which the app reads directly. The job keeps the longer history, and copies everything to Notion. It needs `GIST_TOKEN` and `NOTION_TOKEN`; the Notion connection needs read, update and insert content, with access to the Fitness database. The first run creates the gist from what Notion already holds.
+
+## Logbook
+
+`logbook/` is a third, separate app: an anonymised anaesthetic case log at https://mattevans133.github.io/leave-planner/logbook/. It works offline. Cases wait in the browser until there is signal, then go straight from the device to the Anaesthetic Logbook database in Notion. No cases are stored in this repo or in a gist.
+
+It needs its own Notion connection with read, insert and update content, given access to the Anaesthetic Logbook only. The key is pasted into the app on each device and stays in that browser. If a reply is lost, the app checks Notion before sending a case again, so patchy signal doesn't create duplicates.
