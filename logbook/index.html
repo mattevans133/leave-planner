@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Logbook</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'unsafe-inline';connect-src 'self' https://api.notion.com;img-src 'self' data:;base-uri 'none';form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Logbook">
+<meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#15171a" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<style>
+/* VOICE: clinical and calm, a quiet tool used between cases.
+   IDEA: a well-kept pocket logbook: ruled paper, ink headings, one blue pen.
+   PICTURE: the form itself, tap-chips grouped like logbook columns.
+   COLOUR and TYPE: warm paper, ink, deep NHS-ish blue; Source Serif headings, system UI text.
+   LAYOUT: one calm column on phone with a sticky save bar; form + side panel on Mac. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f4ee,#15171a);--card:light-dark(#fffdf9,#1d2024);--ink:light-dark(#1c1e22,#ece8e0);
+--mute:light-dark(#6b6a66,#9a978f);--line:light-dark(#e4ddcf,#2c3036);--chip:light-dark(#f1ece2,#262a30);
+--acc:light-dark(#1f4e8c,#8db3ea);--accInk:light-dark(#fff,#0f1a2a);--warn:light-dark(#a3361f,#f0907a);--ok:light-dark(#2f6b45,#86c79c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2{font-family:ui-serif,"New York",Georgia,serif;font-weight:600;margin:0;letter-spacing:-.01em}
+h1{font-size:34px;line-height:1.05}
+h2{font-size:20px;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.top{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:calc(env(safe-area-inset-top) + 22px) max(5vw,16px) 14px;}
+.top .t{flex:1 1 200px}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.pill{font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.pill.on i{background:var(--ok)}.pill.bad i{background:var(--warn)}
+.wrap{display:grid;gap:20px;padding:0 max(5vw,16px) 140px;max-width:1180px;margin:0 auto}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1fr) 340px;padding-bottom:40px}.side{position:sticky;top:16px;align-self:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.form{display:grid;gap:16px}
+.row{margin-bottom:14px}.row:last-child{margin-bottom:0}
+.lab{font-size:13px;color:var(--mute);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:15px;border:1px solid transparent;background:var(--chip);color:var(--ink);border-radius:10px;padding:9px 12px;min-height:40px;cursor:pointer;transition:background .15s}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
+.chip:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sm .chip{min-height:36px;padding:7px 11px;font-size:14px}
+input[type=text],input[type=date],textarea{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;min-height:72px}
+.btn{font:inherit;font-size:15px;font-weight:600;border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--chip);color:var(--ink)}
+.btn.p{background:var(--acc);color:var(--accInk)}.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.qrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.hint{font-size:13px;color:var(--mute)}
+.mic[aria-pressed=true]{background:var(--warn);color:#fff}
+.note{font-size:14px;margin-top:8px;color:var(--mute)}.note.w{color:var(--warn)}
+.hide{display:none!important}
+.tog{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer}
+.tog input{width:22px;height:22px;accent-color:var(--acc)}
+.more{font:inherit;font-size:14px;background:none;border:0;color:var(--acc);cursor:pointer;padding:6px 2px}
+.save{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border:0;border-top:1px solid var(--line);border-radius:0;padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center}
+.save .sum{grid-column:1/-1;font-size:13px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.save .sum b{display:inline;font-family:ui-serif,"New York",Georgia,serif;font-size:16px;font-weight:600;margin-right:8px}
+.save .qrow{margin:0!important;flex-wrap:nowrap}
+@media(min-width:900px){.save{position:static;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:stretch;padding:18px}.save .sum{white-space:normal}.save .sum b{display:block;font-size:17px}.save .qrow>*{flex:1}}
+.side{display:grid;gap:16px}
+.rec{list-style:none;margin:0;padding:0}
+.rec li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.rec li:first-child{border-top:0}
+.rec .n{font-family:ui-serif,"New York",Georgia,serif;font-weight:600;font-size:15px;grid-row:span 2;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rec a{color:inherit;text-decoration:none}.rec a:hover{text-decoration:underline}
+.rec .m{font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.rec .acts{grid-column:2;display:flex;gap:16px}.rec .m.w,.hint.w{color:var(--warn)}
+#waitCard{padding:12px 18px}summary{cursor:pointer;min-height:28px;font-weight:600;color:var(--acc)}
+.more{min-height:36px}
+.up{width:100%;margin-bottom:0}#topSlot:empty,#sideSlot:empty{display:none}
+input[type=password]{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+@media(max-width:899px){.side{display:contents}.wrap>.form{order:0}.waitfirst{order:-1}.wrap{grid-template-columns:minmax(0,1fr)}}
+</style></head>
+<body id="lb-app">
+<header class="top">
+  <div class="t"><h1>Logbook</h1><div class="sub">Anonymised cases, sent straight to your Notion</div></div>
+  <span class="pill" id="status" role="status"><i></i><span></span></span>
+</header>
+<main class="wrap">
+  <div class="form">
+    <button type="button" class="btn up hide" id="up">A new version is ready. Tap to update</button>
+    <div id="topSlot"></div>
+    <section class="card" id="quickCard">
+      <div class="lab"><span>Quick entry</span></div>
+      <textarea id="quick" aria-label="Quick entry" rows="2" placeholder="e.g. cat 2 CS, spinal, ASA 2, BMI 34, OOH, supervising"></textarea>
+      <div class="qrow">
+        <button type="button" class="btn p" id="fill">Fill in</button>
+        <span class="hint">Check the details before saving. Don't include names or numbers.</span>
+      </div>
+      <div class="note" id="qnote"></div>
+    </section>
+
+    <section class="card">
+      <h2>Case</h2>
+      <div class="row"><div class="lab"><span>Date</span></div>
+        <div class="chips sm" id="dq"></div>
+        <input type="date" aria-label="Date" id="date" style="margin-top:8px;max-width:220px"></div>
+      <div class="row"><div class="lab"><span>Procedure</span><span id="procSel"></span></div>
+        <input type="text" id="psearch" aria-label="Search procedures" placeholder="Search procedures" autocomplete="off">
+        <div class="chips" id="proc" style="margin-top:8px"></div>
+        <button type="button" class="more" id="pmore">Show all procedures</button><div class="note" id="pnote"></div></div>
+      <div class="row" id="obsRow"><div class="lab"><span>Obstetric case</span></div><div class="chips sm" data-f="obs"></div></div>
+      <div class="row"><div class="lab"><span>Specialty</span><button type="button" class="more" id="smore" style="padding:0">Change</button></div><div class="chips sm" data-f="spec"></div></div>
+      <div class="row"><div class="lab"><span>Urgency</span></div><div class="chips sm" data-f="urg"></div></div>
+      <div class="row"><div class="lab"><span>Site</span></div><div class="chips sm" data-f="site"></div></div>
+      <div class="row"><div class="lab"><span>Session</span></div><div class="chips sm" data-f="sess"></div></div>
+    </section>
+
+    <section class="card">
+      <h2>Patient</h2>
+      <div class="row"><div class="lab"><span>Age band</span></div><div class="chips sm" data-f="age"></div></div>
+      <div class="row"><div class="lab"><span>ASA</span></div><div class="chips sm" data-f="asa"></div></div>
+      <div class="row"><div class="lab"><span>BMI band</span></div><div class="chips sm" data-f="bmi"></div></div>
+    </section>
+
+    <section class="card">
+      <h2>Anaesthetic</h2>
+      <div class="row"><div class="lab"><span>Technique</span><span>any that apply</span></div><div class="chips sm" data-f="tech"></div></div>
+      <div class="row"><div class="lab"><span>Airway</span></div><div class="chips sm" data-f="air"></div></div>
+      <div class="row"><label class="tog"><input type="checkbox" id="diff"> Difficult airway</label></div>
+      <div class="row"><div class="lab"><span>Invasive and extras</span><span>any that apply</span></div><div class="chips sm" data-f="ext"></div></div>
+      <div class="row"><div class="lab"><span>Role</span></div><div class="chips sm" data-f="role"></div></div>
+    </section>
+
+    <section class="card">
+      <h2>Outcome</h2>
+      <div class="row"><div class="lab"><span>Incident</span></div><div class="chips sm" data-f="inc"></div></div>
+      <div class="row" id="inctRow"><div class="lab"><span>Incident type</span></div><div class="chips sm" data-f="inct"></div></div>
+      <div class="row"><div class="lab"><span>Learning point</span><span>optional</span></div>
+        <textarea id="learn" maxlength="4000" aria-label="Learning point" rows="3" placeholder="What you'd do the same or differently. No patient identifiers."></textarea>
+        <div class="note w hide" id="guard"></div></div>
+    </section>
+  </div>
+  <aside class="side">
+    <div class="save card" id="saveBar">
+      <div class="sum"><b id="sumT">New case</b><span id="sumS" class="hint"></span></div>
+      <button type="button" class="btn p" id="saveBtn" disabled>Save case</button>
+      <div class="qrow" style="margin-top:0"><button type="button" class="btn ghost" id="again" disabled>Same again</button><button type="button" class="btn ghost" id="clear">Clear</button></div>
+    </div>
+    <details class="card waitfirst hide" id="waitCard"><summary id="waitSum"></summary><ul class="rec" id="waiting"></ul><div class="note" id="waitNote"></div></details>
+    <section class="card"><h2>Recent cases</h2><ul class="rec" id="recent"></ul><div class="note" id="recNote"></div></section>
+    <div id="sideSlot"><section class="card" id="keyCard"><h2>Notion connection</h2><p class="hint" id="keyMsg" role="status" style="margin:0 0 10px"></p>
+      <form id="keyForm"><input type="password" id="keyIn" aria-label="Notion key" placeholder="ntn_…" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="qrow"><button class="btn p" id="keyGo">Connect</button></div></form>
+      <div id="keyOn" class="hide"><button type="button" class="btn ghost" id="keyOff">Remove key from this device</button></div></section></div>
+  </aside>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+// No case, key or personal detail is stored in this repo. Cases wait in this browser, then go straight to Notion.
+{
+const APP_DB = "41ecfa3e1cf08148a9dece1490161e72", API = "https://api.notion.com/v1";
+const NOTION_DB = "https://app.notion.com/p/" + APP_DB;
+const O = {
+  site:["RSFT","Mount Alvernia","Farnham Road (ECT)","Guildford Nuffield","Clare Park","Other"],
+  sess:["In hours","Out of hours"],
+  urg:["Immediate","Urgent","Expedited","Elective"],
+  age:["Under 16","16-39","40-64","65-79","80+"],
+  asa:["1","2","3","4","5","6"],
+  bmi:["Under 30","30-39","40-49","50+"],
+  tech:["GA","TIVA","Spinal","Epidural","CSE","Regional block","Sedation","Local"],
+  air:["None","Facemask","SGA","ETT - direct laryngoscopy","ETT - videolaryngoscopy","Double lumen tube","Awake tracheal intubation","Front of neck access","Existing airway"],
+  ext:["Arterial line","Central line","Cardiac output monitoring","Ultrasound-guided block","Cell salvage","Viscoelastic testing","Rapid infuser","Depth of anaesthesia"],
+  role:["Solo","Supervising trainee - in theatre","Supervising trainee - available","Teaching","Assisted by consultant colleague"],
+  inc:["None","Minor","Major"],
+  inct:["Airway","Cardiovascular","Major haemorrhage","Anaphylaxis","Drug error","Equipment","Accidental awareness","Unplanned ICU admission","Other"],
+  obs:["Elective CS","Cat 1 CS","Cat 2 CS","Cat 3 CS","Labour epidural","Epidural top-up for delivery","Instrumental delivery","MROP","Perineal repair","Other obstetric"],
+  spec:["Obstetrics","HPB","Liver transplant","Upper GI","Colorectal","General surgery","Gynaecology","Urology","Orthopaedics","Vascular","ENT","Maxillofacial","Plastics","Breast","Ophthalmology","Neurosurgery","Thoracic","Remote site","Critical care","Other"],
+  proc:["Caesarean section","Labour analgesia","Instrumental delivery","MROP or perineal repair","Cervical cerclage","ERPC","Pancreatoduodenectomy","Distal pancreatectomy (laparoscopic)","Distal pancreatectomy (open)","Liver resection (laparoscopic)","Liver resection (open)","Liver transplant","Cholecystectomy (laparoscopic)","Cholecystectomy (open)","Oesophagectomy (open)","Oesophagectomy (robotic)","Gastrectomy (laparoscopic)","Gastrectomy (open)","Anterior resection (laparoscopic)","Anterior resection (robotic)","Anterior resection (open)","Right hemicolectomy (laparoscopic)","Right hemicolectomy (robotic)","Right hemicolectomy (open)","Other colectomy (laparoscopic)","Other colectomy (robotic)","Other colectomy (open)","Emergency laparotomy","Appendicectomy (laparoscopic)","Appendicectomy (open)","Hernia repair (laparoscopic)","Hernia repair (open)","Hysterectomy (laparoscopic)","Hysterectomy (abdominal)","Hysterectomy (vaginal)","Gynae laparoscopy","Cystectomy (robotic)","Cystectomy (open)","Nephrectomy (laparoscopic)","Nephrectomy (robotic)","Nephrectomy (open)","Prostatectomy (robotic)","Prostatectomy (open)","TURP or TURBT","Hip fracture","Joint arthroplasty","Other orthopaedic","AAA repair (open)","AAA repair (EVAR)","Amputation","Endoscopy","Interventional radiology","ECT","Lumbar puncture","Ectopic pregnancy","Ureteric stent","Laparoscopic BSO","Hysterectomy and bilateral salpingo-oophorectomy (robotic)","Thoracoscopy","Hip Hemiarthroplasty","Other"]
+};
+const HIDE = { site: ["ASPH"] };
+const LIVE = { proc:"Procedure", spec:"Specialty", obs:"Obstetric case", urg:"Urgency", site:"Site", sess:"Session", age:"Age band", asa:"ASA", bmi:"BMI band", tech:"Technique", air:"Airway", ext:"Invasive & extras", role:"Role", inc:"Incident", inct:"Incident type" };
+const MULTI = new Set(["tech","ext","inct"]);
+const SHORT = {"Supervising trainee - in theatre":"Supervising · in theatre","Supervising trainee - available":"Supervising · available","Assisted by consultant colleague":"With consultant colleague","ETT - direct laryngoscopy":"ETT · DL","ETT - videolaryngoscopy":"ETT · VL","Double lumen tube":"DLT","Awake tracheal intubation":"Awake intubation","Epidural top-up for delivery":"Top-up for delivery","Cardiac output monitoring":"Cardiac output","Ultrasound-guided block":"US-guided block"};
+const SPEC_OF = {"Caesarean section":"Obstetrics","Labour analgesia":"Obstetrics","Instrumental delivery":"Obstetrics","MROP or perineal repair":"Obstetrics","Cervical cerclage":"Obstetrics","ERPC":"Obstetrics","Pancreatoduodenectomy":"HPB","Distal pancreatectomy":"HPB","Liver resection":"HPB","Liver transplant":"Liver transplant","Cholecystectomy":"General surgery","Oesophagectomy":"Upper GI","Gastrectomy":"Upper GI","Anterior resection":"Colorectal","Right hemicolectomy":"Colorectal","Other colectomy":"Colorectal","Emergency laparotomy":"General surgery","Appendicectomy":"General surgery","Hernia repair":"General surgery","Hysterectomy":"Gynaecology","Gynae laparoscopy":"Gynaecology","Cystectomy":"Urology","Nephrectomy":"Urology","Prostatectomy":"Urology","TURP or TURBT":"Urology","Hip fracture":"Orthopaedics","Joint arthroplasty":"Orthopaedics","Other orthopaedic":"Orthopaedics","AAA repair":"Vascular","Amputation":"Vascular","Endoscopy":"Remote site","Interventional radiology":"Remote site","ECT":"Remote site","Ectopic pregnancy":"Gynaecology","Ureteric stent":"Urology","Laparoscopic BSO":"Gynaecology","Hysterectomy and bilateral salpingo-oophorectomy":"Gynaecology","Thoracoscopy":"Thoracic","Hip Hemiarthroplasty":"Orthopaedics"};
+const baseOf = p => String(p || "").replace(/\s*\([^)]*\)\s*$/, "");
+const approachOf = p => (String(p || "").match(/\(([^)]*)\)\s*$/) || [])[1] || "";
+const specFor = p => SPEC_OF[p] || SPEC_OF[baseOf(p)];
+const OBS_SET = {"Elective CS":["Caesarean section","Elective"],"Cat 1 CS":["Caesarean section","Immediate"],"Cat 2 CS":["Caesarean section","Urgent"],"Cat 3 CS":["Caesarean section","Expedited"],"Labour epidural":["Labour analgesia",null],"Instrumental delivery":["Instrumental delivery",null],"MROP":["MROP or perineal repair",null],"Perineal repair":["MROP or perineal repair",null]};
+const DEF_TOP = ["Caesarean section","Labour analgesia","Pancreatoduodenectomy","Liver resection (open)","Liver transplant","Emergency laparotomy","ECT","Hip fracture"];
+const STICKY = ["date","site","sess","role"];
+
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const localISO = (d = new Date()) => { const z = n => String(n).padStart(2,"0"); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); };
+const store = { get(k, d){ try { const v = localStorage.getItem("lb."+k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v){ try { localStorage.setItem("lb."+k, JSON.stringify(v)); return true; } catch { return false; } }, del(k){ try { localStorage.removeItem("lb."+k); } catch {} } };
+
+const blank = () => ({ date: localISO(), proc:null, obs:null, spec:null, urg:null, site:"RSFT", sess:"In hours", age:null, asa:null, bmi:null, tech:[], air:null, diff:false, ext:[], role:"Solo", inc:"None", inct:[], learn:"" });
+let key = store.get("key", ""), keyErr = "", editing = null, sending = null, lastErr = "";
+const queue = () => store.get("queue", []), saveQueue = q => store.set("queue", q);
+const patchItem = (id, p) => { const q = queue(), i = q.find(x => x.id === id); if (!i) return false; Object.assign(i, p); return saveQueue(q); };
+let s = (() => {
+  const d = store.get("draft", null), ok = d && Date.now() - (d._t || 0) < 864e5 && (d.proc || d.obs || d.learn || d.tech?.length || d._e);
+  const q = queue(); if (ok && d._e && q.some(x => x.id === d._e)) editing = d._e;
+  if (q.some(x => x.edit && x.id !== editing)) saveQueue(q.map(x => x.id === editing ? x : { ...x, edit: false }));
+  // A correction whose original has already gone must not come back as a second case
+  if (!ok || (d._e && !editing)) return blank();
+  const o = { ...blank(), ...d }; delete o._t; delete o._e; return o;
+})();
+let last = store.get("last", null), showAllProc = false, showAllSpec = false, pendingAdd = null, dayShown = localISO();
+
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 3600); }
+function chipHTML(f, v){ const on = MULTI.has(f) ? s[f].includes(v) : s[f] === v; return `<button type="button" class="chip" data-f="${f}" data-v="${esc(v)}" aria-pressed="${on}">${esc(SHORT[v] || v)}</button>`; }
+function topProcs(){ const use = store.get("use", {}); const ranked = Object.keys(use).filter(p => O.proc.includes(p)).sort((a,b) => use[b]-use[a]); return [...new Set([...ranked, ...DEF_TOP])].slice(0, 8); }
+
+/* Matching what you type to procedures already on the list */
+const ALIAS = {
+  "appendix":"Appendicectomy","appendectomy":"Appendicectomy","appendicectomy":"Appendicectomy","appy":"Appendicectomy",
+  "chole":"Cholecystectomy","choly":"Cholecystectomy","gallbladder":"Cholecystectomy","cholecystectomy":"Cholecystectomy",
+  "cs":"Caesarean section","lscs":"Caesarean section","c section":"Caesarean section","section":"Caesarean section","cesarean":"Caesarean section","caesarean":"Caesarean section",
+  "whipple":"Pancreatoduodenectomy","whipples":"Pancreatoduodenectomy","pppd":"Pancreatoduodenectomy","pancreaticoduodenectomy":"Pancreatoduodenectomy",
+  "hepatectomy":"Liver resection","liver resection":"Liver resection","segmentectomy":"Liver resection","metastasectomy":"Liver resection",
+  "nof":"Hip fracture","dhs":"Hip fracture","hemiarthroplasty":"Hip Hemiarthroplasty","hemi hip":"Hip Hemiarthroplasty","hip hemi":"Hip Hemiarthroplasty","ectopic":"Ectopic pregnancy","ureteric stent":"Ureteric stent","jj stent":"Ureteric stent","bso":"Laparoscopic BSO","vats":"Thoracoscopy","im nail":"Hip fracture",
+  "thr":"Joint arthroplasty","tkr":"Joint arthroplasty","hip replacement":"Joint arthroplasty","knee replacement":"Joint arthroplasty","arthroplasty":"Joint arthroplasty",
+  "esophagectomy":"Oesophagectomy","oesophagectomy":"Oesophagectomy","ivor lewis":"Oesophagectomy","ramio":"Oesophagectomy","mio":"Oesophagectomy",
+  "lar":"Anterior resection","anterior resection":"Anterior resection","right hemi":"Right hemicolectomy","right hemicolectomy":"Right hemicolectomy",
+  "left hemi":"Other colectomy","hemicolectomy":"Other colectomy","sigmoid":"Other colectomy","sigmoidectomy":"Other colectomy","hartmann":"Other colectomy","hartmanns":"Other colectomy","colectomy":"Other colectomy","apr":"Other colectomy",
+  "laparotomy":"Emergency laparotomy","ex lap":"Emergency laparotomy","ela":"Emergency laparotomy","nela":"Emergency laparotomy",
+  "hernia":"Hernia repair","inguinal":"Hernia repair","incisional":"Hernia repair","umbilical":"Hernia repair",
+  "tah":"Hysterectomy","tlh":"Hysterectomy","vh":"Hysterectomy","hysterectomy":"Hysterectomy","diagnostic laparoscopy":"Gynae laparoscopy","ovarian cystectomy":"Gynae laparoscopy",
+  "turp":"TURP or TURBT","turbt":"TURP or TURBT","prostatectomy":"Prostatectomy","ralp":"Prostatectomy","nephrectomy":"Nephrectomy","cystectomy":"Cystectomy",
+  "evar":"AAA repair","aaa":"AAA repair","aortic aneurysm":"AAA repair","bka":"Amputation","aka":"Amputation","amputation":"Amputation",
+  "ogd":"Endoscopy","egd":"Endoscopy","colonoscopy":"Endoscopy","ercp":"Endoscopy","eus":"Endoscopy",
+  "ir":"Interventional radiology","embolisation":"Interventional radiology","embolization":"Interventional radiology",
+  "smm":"ERPC","erpoc":"ERPC","evacuation":"ERPC","cerclage":"Cervical cerclage","stitch":"Cervical cerclage",
+  "ect":"ECT","electroconvulsive":"ECT",
+  "forceps":"Instrumental delivery","ventouse":"Instrumental delivery","kiwi":"Instrumental delivery",
+  "mrop":"MROP or perineal repair","retained placenta":"MROP or perineal repair","perineal":"MROP or perineal repair","tear":"MROP or perineal repair",
+  "transplant":"Liver transplant","olt":"Liver transplant","distal pancreatectomy":"Distal pancreatectomy","gastrectomy":"Gastrectomy"
+};
+const APPROACH = /\b(lap|lapa?r?o?scopic|laparoscopically|open|robotic|robot|assisted|ra|ralp|emergency|elective|urgent|redo|total|minimally|invasive|mis|evar|tah|tlh|vh|abdominal|vaginal)\b/g;
+function detectApproach(t){
+  const q = norm(t);
+  if (/\b(robotic|robot|ralp|ra|ramio)\b/.test(q)) return "robotic";
+  if (/\bevar\b/.test(q)) return "EVAR";
+  if (/\b(vaginal|vh)\b/.test(q)) return "vaginal";
+  if (/\b(lap|lapa?r?o?scopic|laparoscopically|tlh|mis|minimally)\b/.test(q)) return "laparoscopic";
+  if (/\b(open|abdominal|tah)\b/.test(q)) return "open";
+  return "";
+}
+const sameApproach = (want, have) => want === have || (want === "open" && have === "abdominal");
+const norm = t => (t || "").toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+const bigrams = t => { const x = t.replace(/ /g, ""); const out = []; for (let i = 0; i < x.length - 1; i++) out.push(x.slice(i, i + 2)); return out; };
+function dice(a, b){ const A = bigrams(a), B = bigrams(b); if (!A.length || !B.length) return 0; const m = new Map(); A.forEach(g => m.set(g, (m.get(g) || 0) + 1)); let hit = 0; B.forEach(g => { const n = m.get(g); if (n) { hit++; m.set(g, n - 1); } }); return 2 * hit / (A.length + B.length); }
+const SUF = /(ectomies|ectomy|otomy|ostomy|oscopy|oplasty|plasty)$/;
+function wordSim(a, b){ const sa = (a.match(SUF) || [""])[0], sb = (b.match(SUF) || [""])[0]; if (a === b) return 1; if (sa && sb && sa === sb) return dice(a.slice(0, -sa.length), b.slice(0, -sb.length)); return dice(a, b) * (sa !== sb ? .8 : 1); }
+function similar(typed){
+  const q = norm(typed), core = q.replace(APPROACH, " ").replace(/\s+/g, " ").trim() || q;
+  const bases = [...new Set(O.proc.map(baseOf))].filter(x => x !== "Other");
+  const hit = new Map();
+  for (const [k, v] of Object.entries(ALIAS)) if (bases.includes(baseOf(v)) && new RegExp("\\b" + k + "\\b").test(core)) hit.set(baseOf(v), 2);
+  const cw = core.split(" ").filter(w => w.length > 2);
+  for (const bn of bases) {
+    if (hit.has(bn) || !cw.length) continue;
+    const pw = norm(bn).split(" ").filter(w => w.length > 2 && w !== "other" && w !== "or");
+    if (!pw.length) continue;
+    const sc = pw.reduce((a, x) => a + Math.max(...cw.map(w => wordSim(w.replace(/s$/, ""), x))), 0) / pw.length;
+    if (sc >= .72) hit.set(bn, sc);
+  }
+  const want = detectApproach(typed);
+  const out = [];
+  for (const bn of [...hit.entries()].sort((a, b) => b[1] - a[1]).map(([b]) => b).slice(0, 3)) {
+    const vars = O.proc.filter(p => baseOf(p) === bn);
+    const pref = want ? vars.filter(p => sameApproach(want, approachOf(p))) : [];
+    out.push(...pref, ...vars.filter(p => !pref.includes(p)));
+  }
+  return out.slice(0, 6);
+}
+
+function renderProc(){
+  const typed = $("psearch").value.trim().replace(/\s+/g, " "), q = typed.toLowerCase();
+  let list = q ? O.proc.filter(p => p.toLowerCase().includes(q)) : (showAllProc ? O.proc : topProcs());
+  const near = q.length > 1 ? similar(typed).filter(p => !list.includes(p)) : [];
+  list = [...list, ...near];
+  if (s.proc && !list.includes(s.proc)) list = [s.proc, ...list];
+  const exact = O.proc.some(p => p.toLowerCase() === q);
+  const add = typed.length > 2 && !exact ? `<button type="button" class="chip" data-add="1" aria-pressed="false">+ Add “${esc(typed)}”</button>` : "";
+  $("proc").innerHTML = list.map(v => chipHTML("proc", v)).join("") + add;
+  if (!pendingAdd) $("pnote").textContent = add ? (list.length && q ? "Already on your list? Tap it above. Otherwise add it as new." : "Not on your list. Add it as new and it joins your Notion list with this case.") : "";
+  $("pmore").textContent = showAllProc ? "Show fewer" : "Show all procedures";
+  $("pmore").classList.toggle("hide", !!q);
+}
+function render(){
+  for (const box of document.querySelectorAll(".chips[data-f]")){
+    const f = box.dataset.f; let list = O[f];
+    if (f === "spec" && !showAllSpec && s.spec) list = [s.spec];
+    if (f === "site") list = list.filter(v => !(HIDE.site || []).includes(v) || s.site === v);
+    box.innerHTML = list.map(v => chipHTML(f, v)).join("");
+  }
+  $("smore").textContent = showAllSpec || !s.spec ? "" : "Change";
+  renderProc();
+  $("dq").innerHTML = [["Today",0],["Yesterday",1]].map(([l,n]) => { const d = new Date(); d.setDate(d.getDate()-n); const v = localISO(d); return `<button type="button" class="chip" data-date="${v}" aria-pressed="${s.date===v}">${l}</button>`; }).join("");
+  $("date").value = s.date; $("diff").checked = s.diff;
+  if ($("learn").value !== s.learn) $("learn").value = s.learn;
+  $("obsRow").classList.toggle("hide", s.spec !== "Obstetrics");
+  $("inctRow").classList.toggle("hide", s.inc === "None");
+  summary();
+}
+function saveDraft(){ store.set("draft", { ...s, _t: Date.now(), ...(editing ? { _e: editing } : {}) }); }
+const headOf = x => (x.obs && x.obs !== "Other obstetric" ? x.obs : x.proc) || x.obs;
+function summary(){
+  const head = headOf(s);
+  $("sumT").textContent = (editing ? "Editing: " : "") + (head || "New case");
+  $("sumS").textContent = head ? [s.tech.join(" + "), SHORT[s.air] || s.air, s.urg, s.site, s.sess, SHORT[s.role] || s.role].filter(Boolean).join(" · ") : "Pick a procedure to start";
+  const g = guard(s.learn);
+  $("guard").textContent = g ? "Remove before saving: " + g : ""; $("guard").classList.toggle("hide", !g);
+  $("saveBtn").disabled = !head || !!g; $("saveBtn").textContent = editing ? "Save changes" : "Save case";
+  $("again").disabled = !last || !!editing; $("clear").textContent = editing ? "Cancel" : "Clear";
+  saveDraft();
+}
+function guard(t){
+  if (!t) return "";
+  const hits = [];
+  if (/\b\d{3}[\s-]?\d{3}[\s-]?\d{4}\b/.test(t)) hits.push("what looks like an NHS number");
+  if (/\b[A-Z]{1,4}\d{5,}\b/i.test(t)) hits.push("what looks like a hospital number");
+  if (/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/.test(t) || /\bDOB\b|date of birth/i.test(t)) hits.push("a date of birth");
+  if (/\b(Mr|Mrs|Ms|Miss|Mx)\.?\s+[A-Z][a-z]+/.test(t)) hits.push("a name");
+  if (/\b\d{1,3}\s*(yo|y\/o|yrs?|years?[\s-]old)\b/i.test(t) || /\baged?\s+\d{1,3}\b/i.test(t)) hits.push("an exact age (use the age band)");
+  if (/\bBMI\s*(of\s*)?\d{2}/i.test(t)) hits.push("an exact BMI (use the band)");
+  if (/\b(bed|ward)\s*\d+/i.test(t)) hits.push("a ward or bed");
+  return hits.join(", ");
+}
+function setVal(f, v){
+  if (MULTI.has(f)) { s[f] = s[f].includes(v) ? s[f].filter(x => x !== v) : [...s[f], v]; }
+  else s[f] = s[f] === v && !["site","sess","role","inc"].includes(f) ? null : v;
+  if (f === "proc" && s.proc){ const sp = specFor(s.proc) || store.get("spec", {})[s.proc]; if (sp) { s.spec = sp; showAllSpec = false; } else showAllSpec = true; if (sp !== "Obstetrics") s.obs = null; }
+  if (f === "obs" && s.obs && OBS_SET[s.obs]){ const [p,u] = OBS_SET[s.obs]; s.proc = p; s.spec = "Obstetrics"; if (u) s.urg = u; if (s.obs === "Labour epidural" && !s.tech.includes("Epidural")) s.tech = [...s.tech, "Epidural"]; }
+  if (f === "spec"){ showAllSpec = false; }
+  if (f === "site" && v === "Farnham Road (ECT)" && !s.proc){ s.proc = "ECT"; s.spec = "Remote site"; if (!s.urg) s.urg = "Elective"; if (!s.tech.length) s.tech = ["GA"]; }
+  if (f === "inc" && v === "None") s.inct = [];
+}
+
+document.addEventListener("click", e => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  if (c.dataset.date){ s.date = c.dataset.date; render(); return; }
+  if (c.dataset.add){ checkNew($("psearch").value.trim().replace(/\s+/g, " ").slice(0, 60)); return; }
+  if (c.dataset.useadd){ const n = pendingAdd; pendingAdd = null; addProc(n); return; }
+  if (c.dataset.usematch){ pendingAdd = null; $("pnote").textContent = ""; $("psearch").value = ""; setVal("proc", c.dataset.usematch); render(); return; }
+  if (!c.dataset.f) return;
+  setVal(c.dataset.f, c.dataset.v);
+  if (c.dataset.f === "proc") $("psearch").value = "";
+  render();
+});
+$("date").addEventListener("change", e => { s.date = e.target.value || localISO(); render(); });
+$("psearch").addEventListener("input", () => { pendingAdd = null; renderProc(); });
+$("pmore").addEventListener("click", () => { showAllProc = !showAllProc; renderProc(); });
+$("smore").addEventListener("click", () => { showAllSpec = true; render(); });
+$("diff").addEventListener("change", e => { s.diff = e.target.checked; summary(); });
+$("learn").addEventListener("input", e => { s.learn = e.target.value; summary(); });
+function reset(keepSticky = true){ const keep = {}; if (keepSticky) STICKY.forEach(k => keep[k] = s[k]); s = {...blank(), ...keep}; showAllSpec = false; pendingAdd = null; $("quick").value = ""; $("psearch").value = ""; $("qnote").textContent = ""; $("pnote").textContent = ""; render(); }
+$("clear").addEventListener("click", () => { if (editing) { patchItem(editing, { edit: false }); editing = null; reset(false); drawQueue(); flush(); } else reset(); });
+$("again").addEventListener("click", () => { if (!last) return; s = {...blank(), ...JSON.parse(JSON.stringify(last)), date: s.date, learn: ""}; render(); toast("Copied the last case. Change what's different."); });
+
+// New names follow the list's style: "robotic splenectomy" becomes "Splenectomy (robotic)"
+function styleName(n){
+  const m = n.match(/^(laparoscopic|lap|robotic|open)\s+(.+)$/i) || (n.match(/^(.+?)\s+(laparoscopic|lap|robotic|open)$/i) || []).slice().map((x, i, a) => i === 1 ? a[2] : i === 2 ? a[1] : x);
+  if (m && m.length && !/\(/.test(n)) n = m[2] + " (" + (/^lap/i.test(m[1]) ? "laparoscopic" : m[1].toLowerCase()) + ")";
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+function addProc(name){
+  const nice = styleName(name), have = O.proc.find(p => p.toLowerCase() === nice.toLowerCase());
+  if (have) { setVal("proc", null); s.proc = null; setVal("proc", have); $("psearch").value = ""; $("pnote").textContent = ""; render(); return; }
+  O.proc = [...O.proc.filter(p => p !== "Other"), nice, "Other"]; s.proc = nice; s.spec = store.get("spec", {})[nice] || null; showAllSpec = !s.spec; s.obs = null;
+  $("psearch").value = ""; render(); $("pnote").textContent = "“" + nice + "” joins your Notion list when this case is sent. Pick its specialty below.";
+}
+function checkNew(name){
+  const g = guard(name);
+  if (g || /,/.test(name)) { $("pnote").textContent = g ? "That looks like it identifies a patient: " + g : "Procedure names can't contain commas."; return; }
+  const want = detectApproach(name), match = similar(name).find(p => !want || !approachOf(p) || sameApproach(want, approachOf(p)));
+  if (!match) { addProc(name); return; }
+  pendingAdd = name;
+  $("pnote").innerHTML = `Looks like you already have <b>${esc(match)}</b>. <span class="chips" style="margin-top:8px"><button type="button" class="chip" data-usematch="${esc(match)}" aria-pressed="true">Use ${esc(match)}</button><button type="button" class="chip" data-useadd="1" aria-pressed="false">Add “${esc(name)}” anyway</button></span>`;
+}
+
+/* ---------- Shorthand: fixed rules, all on the device ---------- */
+const FILLER = new Set("a an the and with for under at in on of to by plus then case patient pt was is done under no without not anaesthetic anaesthesia emergency laparoscopic lap open robotic robot assisted cs lscs section old year years male female".split(" "));
+function shorthand(text){
+  const out = { tech:[], ext:[] }; let raw = text.replace(/[’]/g, "'"), learn = raw.match(/\b(?:learning(?: point)?|lp)\s*[:=-]\s*([\s\S]+)$/i);
+  if (learn) { out.learn = learn[1].trim(); raw = raw.slice(0, learn.index); }
+  const full = " " + raw.toLowerCase().replace(/[^a-z0-9+/' ]+/g, " ").replace(/\s+/g, " ").trim() + " ";
+  let t = full.replace(/ (?:no|without) (?:art(?:erial)? lines?|a line|central line|cvc|(?:regional )?block|spinal|epidural|cse|ga|tiva|la|local|ett|lma|tube|cell salvage|teg|rotem|difficult airway|incidents?|complications?|bis|sedation)(?= )/g, " ");
+  const eat = re => { const m = t.match(re); if (m) t = t.replace(re, " "); return m; };
+  const one = (f, rules) => { for (const [re, v] of rules) if (eat(re)) { if (out[f] == null) out[f] = v; } };
+  let m;
+  if (eat(/ yesterday(?= )/)) { const d = new Date(); d.setDate(d.getDate() - 1); out.date = localISO(d); } else if (eat(/ today(?= )/)) out.date = localISO();
+  if ((m = eat(/ asa ?([1-6])e?(?= )/))) out.asa = m[1];
+  if ((m = eat(/ bmi (?:of )?(\d{2})\d?(?: \d)?(?= )/))) { const b = +m[1]; out.bmi = b < 30 ? "Under 30" : b < 40 ? "30-39" : b < 50 ? "40-49" : "50+"; }
+  if (eat(/ (?:\d+ ?(?:months?|weeks?|days?)(?: old)|neonate|infant|child|paeds?)(?= )/)) out.age = "Under 16";
+  if ((m = eat(/ (?:aged? )?(\d{1,3}) ?(?:yo|y\/o|yrs?|years?(?: old)?|[mf])(?= )/) || eat(/ aged? (\d{1,3})(?= )/))) { const a = +m[1]; out.age = a < 16 ? "Under 16" : a < 40 ? "16-39" : a < 65 ? "40-64" : a < 80 ? "65-79" : "80+"; }
+  if ((m = eat(/ cat(?:egory)? ?([1-4])(?: (?:cs|lscs|c section|section|caesarean(?: section)?))?(?= )/))) out.obs = m[1] === "4" ? "Elective CS" : "Cat " + m[1] + " CS";
+  else if (eat(/ (?:elective|el) (?:cs|lscs|c section|section|caesarean(?: section)?)(?= )/) || eat(/ elcs(?= )/)) out.obs = "Elective CS";
+  if (eat(/ (?:epidural )?top ?up(?= )/)) { if (!out.obs) out.obs = "Epidural top-up for delivery"; out.tech.push("Epidural"); }
+  if (!out.obs) one("obs", [[/ labour (?:epidural|analgesia)(?= )/, "Labour epidural"], [/ (?:instrumental(?: delivery)?|forceps|ventouse|kiwi)(?= )/, "Instrumental delivery"], [/ (?:mrop|retained placenta)(?= )/, "MROP"], [/ (?:perineal(?: repair| tear)?|3rd degree tear|third degree tear|tear)(?= )/, "Perineal repair"]]);
+  one("role", [[/ (?:avail(?:able)?|remote(?:ly)?) sup(?:ervis(?:ing|ed))?(?: trainee)?(?= )/, "Supervising trainee - available"], [/ (?:sup(?:ervis(?:ing|ed))?)(?: trainee)?(?: \w+)? (?:avail(?:able)?|remote(?:ly)?)(?= )/, "Supervising trainee - available"], [/ (?:sup(?:ervis(?:ing|ed))?)(?: trainee)?(?: in theatre)?(?= )/, "Supervising trainee - in theatre"], [/ (?:teaching|taught)(?= )/, "Teaching"], [/ (?:with |assisted by )?(?:a )?(?:consultant colleague|2nd consultant|second consultant)(?= )/, "Assisted by consultant colleague"], [/ solo(?= )/, "Solo"]]);
+  one("sess", [[/ (?:ooh|out of hours|overnight|night|weekend|evening|on ?call)(?= )/, "Out of hours"], [/ (?:in hours|daytime)(?= )/, "In hours"]]);
+  one("site", [[/ (?:mount )?alvernia(?= )/, "Mount Alvernia"], [/ ma(?= )/, "Mount Alvernia"], [/ (?:guildford )?nuffield(?= )/, "Guildford Nuffield"], [/ clare park(?= )/, "Clare Park"], [/ farnham(?: road)?(?= )/, "Farnham Road (ECT)"], [/ (?:rsft|rsch|royal surrey)(?= )/, "RSFT"]]);
+  if (/ difficult (?:airway|intubation)(?= )/.test(t)) { eat(/ difficult (?:airway|intubation)(?= )/); out.diff = true; }
+  one("air", [[/ (?:ati|awake (?:fibreoptic|foi|vl|tracheal)?(?: ?intubation)?|afoi)(?= )/, "Awake tracheal intubation"], [/ (?:fona|front of neck(?: access)?|cric\w*)(?= )/, "Front of neck access"], [/ (?:dlt|double lumen(?: tube)?)(?= )/, "Double lumen tube"], [/ (?:ett )?(?:vl|mcgrath|c ?mac|glidescope|video ?laryngo\w*)(?: ett)?(?= )/, "ETT - videolaryngoscopy"], [/ (?:ett(?: dl)?|dl|intubat\w*|tubed?|rsi)(?= )/, "ETT - direct laryngoscopy"], [/ (?:lma|i ?gel|sga|proseal)(?= )/, "SGA"], [/ (?:face ?mask)(?= )/, "Facemask"], [/ (?:trachy|tracheostomy|existing airway)(?= )/, "Existing airway"]]);
+  for (const [re, v] of [[/ (?:art(?:erial)?|a) lines?(?= )/, "Arterial line"], [/ (?:central lines?|cvc|cvp)(?= )/, "Central line"], [/ (?:cardiac output(?: monitoring)?|lidco|doppler|odm|flotrac)(?= )/, "Cardiac output monitoring"], [/ (?:us|uss|ultrasound)(?: guided)?(?= )/, "Ultrasound-guided block"], [/ cell salvage(?= )/, "Cell salvage"], [/ (?:teg|rotem|viscoelastic(?: testing)?)(?= )/, "Viscoelastic testing"], [/ (?:rapid infuser|belmont)(?= )/, "Rapid infuser"], [/ (?:bis|entropy|depth of anaesthesia)(?= )/, "Depth of anaesthesia"]]) if (eat(re)) out.ext.push(v);
+  for (const [re, v] of [[/ (?:cse|combined spinal epidural)(?= )/, "CSE"], [/ tiva(?= )/, "TIVA"], [/ (?:ga|general(?: anaesthetic| anaesthesia))(?= )/, "GA"], [/ spinal(?= )/, "Spinal"], [/ epidural(?= )/, "Epidural"], [/ (?:(?:regional|tap|femoral|fascia iliaca|fi|interscalene|axillary|popliteal|adductor canal|esp|pvb|paravertebral|rectus sheath|serratus) )?blocks?(?= )/, "Regional block"], [/ (?:sedation|sedated|mac)(?= )/, "Sedation"], [/ (?:local(?: anaesthetic)?|la)(?= )/, "Local"]]) if (eat(re)) out.tech.push(v);
+  if ((m = eat(/ (minor|major) (?:critical )?incident(?= )/))) out.inc = m[1] === "minor" ? "Minor" : "Major";
+  // The procedure: what's left, matched against the live list
+  if (/ (?:robotic|robot|lap|laparoscopic|open) ar(?= )/.test(full)) t = t.replace(/ ar(?= )/, " anterior resection");
+  const probe = norm(t);
+  if (!out.obs || out.obs === "Epidural top-up for delivery") {
+    const want = detectApproach(full), bases = [...new Set(O.proc.map(baseOf))].filter(b => b !== "Other").sort((a, b) => b.length - a.length);
+    const exact = [...O.proc].filter(p => p !== "Other").sort((a, b) => b.length - a.length).find(p => (" " + norm(full) + " ").includes(" " + norm(p) + " "));
+    let base = exact ? null : bases.find(b => (" " + probe + " ").includes(" " + norm(b) + " "));
+    let used = exact ? norm(exact) : base ? norm(base) : "";
+    if (!exact && !base) { const k = Object.keys(ALIAS).sort((a, b) => b.length - a.length).find(k => O.proc.some(p => baseOf(p) === baseOf(ALIAS[k])) && new RegExp("\\b" + k + "\\b").test(probe)); if (k) { base = baseOf(ALIAS[k]); used = k; } }
+    if (!exact && !base && probe) { const near = similar(probe); if (near.length) { base = baseOf(near[0]); used = probe; } }
+    if (exact) out.proc = exact;
+    else if (base) { const v = O.proc.filter(p => baseOf(p) === base), pick = v.length === 1 ? v[0] : want ? v.find(p => sameApproach(want, approachOf(p))) : null; if (pick) out.proc = pick; else { out.base = base; out.none = want; } }
+    for (const w of used.split(" ")) if (w) t = t.replace(new RegExp(" " + w + "(?= )"), " ");
+  }
+  for (const [re, v] of [[/ (?:immediate)(?= )/, "Immediate"], [/ (?:urgent|emergency|cepod|nceopd|ncepod)(?= )/, "Urgent"], [/ expedited(?= )/, "Expedited"], [/ elective(?= )/, "Elective"]]) if (re.test(full) && !out.urg) { out.urg = v; t = t.replace(re, " "); }
+  out.left = t.split(/[ +/]+/).filter(w => w && !FILLER.has(w));
+  return out;
+}
+function fill(){
+  const text = $("quick").value.trim(); if (!text) { $("quick").focus(); return; }
+  const r = shorthand(text), before = s.proc;
+  if (r.proc) { s.proc = r.proc; s.obs = null; const sp = specFor(r.proc) || store.get("spec", {})[r.proc]; s.spec = sp || null; showAllSpec = !sp; if (r.proc === "ECT") { s.urg ||= "Elective"; if (!r.tech.length && !s.tech.length) s.tech = ["GA"]; } }
+  if (r.base) { s.proc = null; s.obs = null; $("psearch").value = r.base; } else if (r.proc || r.obs) $("psearch").value = "";
+  if (r.obs) { s.obs = r.obs; s.spec = "Obstetrics"; showAllSpec = false; const set = OBS_SET[r.obs]; if (set) { s.proc = set[0]; if (set[1]) s.urg = set[1]; } else if (!r.proc) s.proc = O.proc.includes("Caesarean section") && / (cs|lscs|section) /.test(" " + norm(text) + " ") ? "Caesarean section" : before && specFor(before) === "Obstetrics" ? before : null; if (r.obs === "Labour epidural" && !r.tech.includes("Epidural")) r.tech.push("Epidural"); }
+  for (const f of ["urg","site","sess","age","asa","bmi","air","role","inc"]) if (r[f] && O[f].includes(r[f])) s[f] = r[f];
+  for (const f of ["tech","ext"]) if (r[f].length) s[f] = [...new Set([...s[f], ...r[f].filter(v => O[f].includes(v))])];
+  if (r.diff) s.diff = true; if (r.date) s.date = r.date; if (r.learn) s.learn = r.learn.slice(0, 4000);
+  render();
+  const bits = [r.base ? (r.none ? "Your list has no " + r.none + " version of " + r.base + ". Pick or add it under Procedure." : "Which approach for " + r.base + "? Pick it under Procedure.") : !(s.proc || s.obs) ? "I couldn't find the procedure. Pick it below." : "Filled in below. Check before saving."];
+  if (r.left.length) bits.push("Not understood: " + r.left.slice(0, 8).join(", ") + ".");
+  $("qnote").className = "note" + (r.base || !(s.proc || s.obs) ? " w" : ""); $("qnote").textContent = bits.join(" ");
+}
+$("fill").addEventListener("click", fill);
+$("quick").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); fill(); } });
+
+/* ---------- Notion ---------- */
+const chunks = t => t.match(/[\s\S]{1,1900}/g) || [];
+function props(c){
+  const p = { "Date": { date: { start: c.date } }, "Difficult airway": { checkbox: !!c.diff } };
+  const sel = (k, v) => { if (v) p[k] = { select: { name: v } }; }, mul = (k, v) => { if (v?.length) p[k] = { multi_select: v.map(name => ({ name })) }; };
+  for (const f of ["proc","obs","spec","urg","site","sess","age","asa","bmi","air","role","inc"]) sel(LIVE[f], c[f]);
+  mul(LIVE.tech, c.tech); mul(LIVE.ext, c.ext); if (c.inc !== "None") mul(LIVE.inct, c.inct);
+  if (c.learn.trim()) p["Learning point"] = { rich_text: chunks(c.learn.trim()).map(content => ({ text: { content } })) };
+  return p;
+}
+// One comparable string for a case, from what we send or what Notion holds
+function sig(p){
+  const one = v => !v ? "" : v.date ? v.date.start : "checkbox" in v ? (v.checkbox ? "y" : "") : v.select ? v.select.name : v.multi_select ? v.multi_select.map(o => o.name).sort().join("+") : v.rich_text ? v.rich_text.map(r => r.plain_text ?? r.text?.content ?? "").join("") : "";
+  return JSON.stringify(["Date", "Difficult airway", "Learning point", ...Object.values(LIVE)].map(k => one(p[k])));
+}
+async function api(method, path, body){
+  let r; const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);
+  try { r = await fetch(API + path, { method, cache: "no-store", signal: ctl.signal, headers: { Authorization: "Bearer " + key, "Notion-Version": "2022-06-28", "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
+    const j = await r.json().catch(() => null);
+    if (r.ok && j) return j;
+    throw { status: r.ok ? 0 : r.status, message: String(j?.message || "").slice(0, 200) };
+  } catch (e) { throw typeof e?.status === "number" ? e : { status: 0, message: "" }; }
+  finally { clearTimeout(timer); }
+}
+const sentIds = () => store.get("sent", []);
+function finish(item, page){
+  store.set("sent", [page.id, ...sentIds().filter(i => i !== page.id)].slice(0, 300));
+  if (!saveQueue(queue().filter(x => x.id !== item.id))) throw { status: -1 };
+  const row = rowOf(page); store.set("recent", [row, ...store.get("recent", []).filter(r => r.id !== row.id)].slice(0, 6));
+}
+// After an attempt with no answer: did that attempt reach Notion? Looks only at the minutes around it, and never at a page already accounted for.
+async function findSent(item){
+  const known = new Set(sentIds()), want = sig(props(item.c)), at = ms => new Date(ms).toISOString();
+  const r = await api("POST", `/databases/${APP_DB}/query`, { page_size: 100, filter: { and: [{ property: "Date", date: { equals: item.c.date } }, { timestamp: "created_time", created_time: { on_or_after: at(item.tried - 120000) } }, { timestamp: "created_time", created_time: { on_or_before: at(item.tried + 180000) } }] } });
+  return r.results.find(p => !known.has(p.id) && sig(p.properties) === want) || null;
+}
+const SETTLE = 25000; let retryT = 0;
+const later = ms => { clearTimeout(retryT); retryT = setTimeout(flush, ms); };
+async function flush(){
+  if (!key || keyErr || sending || !queue().some(x => !x.edit && !x.hold)) { drawQueue(); return; }
+  if (navigator.onLine === false) { drawQueue(); return; }
+  const run = async lock => {
+    if (lock === null) return;                                   // another window is already sending
+    const skip = new Set();
+    for (;;) {
+      const item = queue().find(x => !x.edit && !x.hold && !skip.has(x.id)); if (!item) break;
+      sending = item.id; drawQueue();
+      try {
+        if (item.tried) {
+          const wait = item.tried + SETTLE - Date.now();
+          if (wait > 0) { skip.add(item.id); later(Math.min(wait, SETTLE) + 500); continue; }
+          const page = await findSent(item); if (page) { finish(item, page); continue; }
+        }
+        if (!patchItem(item.id, { tried: Date.now() })) { lastErr = "This device's storage is full, so sending is paused."; break; }
+        let page;
+        try { page = await api("POST", "/pages", { parent: { database_id: APP_DB }, properties: props(item.c) }); }
+        catch (e) { if (e.status >= 400 && e.status < 500 && e.status !== 408) patchItem(item.id, { tried: 0 }); throw e; }   // a clear refusal: nothing was saved
+        finish(item, page); lastErr = "";
+      } catch (e) {
+        if (e.status === 401) { keyErr = "Notion didn't accept the key. Paste a new one below."; break; }
+        if (e.status === 403 || e.status === 404) { keyErr = e.status === 404 ? "The key can't see your logbook. In Notion, give the connection access to the Anaesthetic Logbook." : "The key isn't allowed to do that. In Notion, turn on Read, Insert and Update content for the connection."; break; }
+        if (e.status === 400) { skip.add(item.id); patchItem(item.id, { hold: e.message || "Notion refused this entry." }); continue; }
+        lastErr = e.status === 429 ? "Notion is busy. Trying again shortly." : e.status === -1 ? "This device's storage is full." : ""; later(30000); break;
+      }
+    }
+  };
+  try { if (navigator.locks) await navigator.locks.request("logbook-send", { ifAvailable: true }, run); else await run(true); }
+  finally { sending = null; drawQueue(); drawRecent(); drawKey(); }
+}
+function save(){
+  if ($("saveBtn").disabled || !headOf(s) || guard(s.learn)) return;
+  const c = JSON.parse(JSON.stringify(s)); if (c.inc === "None") c.inct = [];
+  const q = queue(), old = editing && q.find(x => x.id === editing);
+  if (old) Object.assign(old, { c, edit: false, hold: "", tried: 0 });
+  else q.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at: Date.now(), tried: 0, c });
+  if (!saveQueue(q)) { toast("Couldn't save: this device's storage is full or blocked. Your entry is still on screen."); return; }
+  const use = store.get("use", {}); if (c.proc && !old) use[c.proc] = (use[c.proc] || 0) + 1; store.set("use", use);
+  if (c.proc && c.spec && !specFor(c.proc)) { const sm = store.get("spec", {}); sm[c.proc] = c.spec; store.set("spec", sm); }
+  last = JSON.parse(JSON.stringify(c)); delete last.learn; delete last.date; store.set("last", last);
+  const wasEdit = !!editing; editing = null; reset(!wasEdit); drawQueue(); window.scrollTo({ top: 0 });
+  toast(!key || keyErr ? "Saved on this device. Connect Notion to send it." : navigator.onLine === false ? "Saved on this device. It sends when you're back online." : "Saved. Sending to Notion.");
+  navigator.storage?.persist?.().catch(() => {});
+  flush();
+}
+$("saveBtn").addEventListener("click", save);
+document.addEventListener("keydown", e => { if (e.key === "s" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); } });
+
+/* ---------- Waiting, recent and status ---------- */
+const dayText = d => d ? new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+let sureDel = "";
+function drawQueue(){
+  const q = queue(), n = q.length;
+  $("waitCard").classList.toggle("hide", !n);
+  const held = q.filter(x => x.hold).length; $("waitSum").textContent = `${n} waiting to send` + (held ? ` (${held} need${held === 1 ? "s" : ""} a look)` : "");
+  if (held && !drawQueue.held) $("waitCard").open = true; drawQueue.held = held;
+  $("waiting").innerHTML = q.map(x => {
+    const state = x.id === sending ? "Sending…" : x.id === editing ? "Being edited" : x.hold ? "Notion refused this: " + x.hold : x.tried ? "Checking whether it arrived" : "Waiting to send", fixed = x.id === sending || (x.tried && !x.hold) || x.id === editing;
+    return `<li><span class="n">${esc(dayText(x.c.date))}</span><span>${esc(headOf(x.c))}</span><span class="m${x.hold ? " w" : ""}">${esc(state)}</span>${fixed ? "" : `<span class="acts"><button type="button" class="more" data-edit="${x.id}">Edit</button><button type="button" class="more" data-del="${x.id}">${sureDel === x.id ? "Tap again to delete" : "Delete"}</button></span>`}</li>`;
+  }).join("");
+  $("waitNote").textContent = lastErr || (n ? "Only on this device until sent. Keep the app installed, and open it when you have signal." : "");
+  const off = navigator.onLine === false, w = n ? `${n} waiting to send` : "";
+  const [cls, txt] = !key ? ["bad", w || "Not connected"] : keyErr ? ["bad", w || "Reconnect Notion"] : sending ? ["", "Sending…"] : off ? ["", w ? "Offline · " + w : "Offline, ready to log"] : n ? ["bad", w] : ["on", "All in Notion"];
+  $("status").className = "pill " + cls; $("status").lastElementChild.textContent = txt;
+}
+$("waiting").addEventListener("click", e => {
+  const ed = e.target.dataset.edit, del = e.target.dataset.del;
+  if (ed) {
+    if (editing) return toast("Finish or cancel the edit you're on first.");
+    const x = queue().find(i => i.id === ed); if (!x || x.id === sending || (x.tried && !x.hold)) return drawQueue();
+    if (s.proc || s.obs || s.learn) return toast("Save or clear the case on screen first.");
+    patchItem(ed, { edit: true }); editing = ed; s = { ...blank(), ...x.c }; render(); drawQueue(); window.scrollTo({ top: 0 });
+  }
+  if (del) {
+    if (sureDel !== del) { sureDel = del; drawQueue(); setTimeout(() => { if (sureDel === del) { sureDel = ""; drawQueue(); } }, 5000); return; }
+    sureDel = ""; const x = queue().find(i => i.id === del); if (x && x.id !== sending && !(x.tried && !x.hold)) saveQueue(queue().filter(i => i.id !== del)); drawQueue();
+  }
+});
+function rowOf(p){ const v = p.properties, n = v["Case"]?.unique_id?.number; return { id: p.id, n: n || "", h: v["Obstetric case"]?.select?.name || v["Procedure"]?.select?.name || "Blank entry", d: v["Date"]?.date?.start?.slice(0, 10) || "", t: (v["Technique"]?.multi_select || []).map(o => o.name), r: v["Role"]?.select?.name || "", u: p.url || "" }; }
+function drawRecent(){
+  const rows = store.get("recent", []);
+  $("recent").innerHTML = rows.length ? rows.map(r => `<li><span class="n">${r.n ? "#" + esc(r.n) : "✓"}</span><a href="${esc(/^https:\/\/[a-z.]*notion\.(so|com)\//.test(r.u) ? r.u : NOTION_DB)}" target="_blank" rel="noopener">${esc(r.h)}</a><span class="m">${esc([dayText(r.d), r.t.join(" + "), SHORT[r.r] || r.r].filter(Boolean).join(" · "))}</span></li>`).join("") : `<li><span class="n">–</span><span class="m">${key ? "Nothing yet" : "Shows once Notion is connected"}</span></li>`;
+  const at = store.get("recentAt", 0); $("recNote").textContent = at ? "Checked with Notion " + new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+}
+function useOptions(o){
+  if (!o) return;
+  for (const k of Object.keys(LIVE)) if (Array.isArray(o[k]) && o[k].length) O[k] = o[k].filter(n => !(HIDE[k] || []).includes(n));
+  const extra = [...queue().map(x => x.c.proc), s.proc].filter(p => p && !O.proc.includes(p));
+  O.proc = [...new Set([...O.proc.filter(p => p !== "Other"), ...extra, "Other"])];
+}
+async function readOptions(){
+  const db = await api("GET", "/databases/" + APP_DB), o = {};
+  for (const [k, name] of Object.entries(LIVE)) { const p = db.properties?.[name], l = (p?.select || p?.multi_select)?.options; if (l) o[k] = l.map(x => x.name); }
+  if (!o.proc) throw { status: 404 };
+  store.set("opts", o); useOptions(o);
+}
+async function refresh(){
+  if (!key || keyErr || navigator.onLine === false) return;
+  try {
+    await readOptions();
+    const r = await api("POST", `/databases/${APP_DB}/query`, { page_size: 6, sorts: [{ timestamp: "created_time", direction: "descending" }] });
+    store.set("recent", r.results.map(rowOf)); store.set("recentAt", Date.now()); render();
+  } catch (e) { if (e.status === 401) keyErr = "Notion didn't accept the key. Paste a new one below."; else if (e.status === 404) keyErr = "The key can't see your logbook. In Notion, give the connection access to the Anaesthetic Logbook."; }
+  drawRecent(); drawQueue(); drawKey();
+}
+
+/* ---------- Connection ---------- */
+function drawKey(){
+  const need = !key || !!keyErr; $("keyForm").classList.toggle("hide", !need); $("keyOn").classList.toggle("hide", need);
+  $("keyMsg").textContent = keyErr || (key ? "Connected. The key is kept on this device only." : "Paste the key for your Logbook connection. You can log cases before connecting; they wait here."); $("keyMsg").classList.toggle("w", !!keyErr);
+  const c = $("keyCard"), home = need ? $("topSlot") : $("sideSlot"); if (c.parentElement !== home) home.append(c);
+}
+$("keyForm").addEventListener("submit", async e => {
+  e.preventDefault(); const v = $("keyIn").value.trim();
+  if (!/^(ntn_|secret_)[A-Za-z0-9]{20,}$/.test(v)) { keyErr = "That doesn't look like a Notion key. It starts with ntn_."; drawKey(); return; }
+  const old = key; key = v; $("keyGo").disabled = true; $("keyMsg").textContent = "Connecting…";
+  try { await readOptions(); keyErr = ""; store.set("key", v); $("keyIn").value = ""; render(); toast("Connected to your logbook."); }
+  catch (err) { key = old; keyErr = err.status === 401 ? "Notion didn't accept that key. Check you copied all of it." : err.status === 403 ? "That key isn't allowed to read content. Turn on Read, Insert and Update content in Notion." : err.status === 404 ? "The key works, but can't see your logbook. Give the connection access to the Anaesthetic Logbook in Notion." : "Couldn't reach Notion. Try again with a better signal."; }
+  $("keyGo").disabled = false; drawKey(); drawQueue(); if (!keyErr) { refresh(); flush(); }
+});
+$("keyOff").addEventListener("click", () => { key = ""; keyErr = ""; store.del("key"); drawKey(); drawQueue(); toast("Key removed from this device. Waiting cases are kept."); });
+
+/* ---------- Start, wake and update ---------- */
+function wake(){
+  if (dayShown !== localISO()) { if (!s.proc && !s.obs && !editing && s.date === dayShown) s.date = localISO(); dayShown = localISO(); render(); }
+  if (key && keyErr) { keyErr = ""; drawKey(); }                 // the permission may have been fixed in Notion meanwhile
+  flush().then(refresh); update();
+}
+addEventListener("online", wake); addEventListener("offline", drawQueue);
+addEventListener("storage", e => { if (e.key === "lb.queue") drawQueue(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+setInterval(() => { if (!document.hidden && queue().length) flush(); }, 60000);
+const mine = [...document.querySelectorAll("script:not([src]),style")].map(e => e.textContent);
+async function update(){
+  if (!navigator.serviceWorker?.controller) return;
+  try {
+    const r = await fetch("./", { cache: "no-cache", headers: { "x-fresh": "1" } }); if (!r.ok) return;
+    const t = await r.text(); if (!t.includes('id="lb-app"') || mine.every(x => t.includes(x))) return;
+    const c = await caches.open("logbook-v1"); await c.put("./", new Response(t, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
+    $("up").classList.remove("hide"); $("up").onclick = () => location.reload();   // the draft is kept, so reloading loses nothing
+  } catch {}
+}
+useOptions(store.get("opts", null)); render(); drawKey(); drawRecent(); drawQueue(); flush().then(refresh);
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").then(() => update()).catch(() => {});
+}
+</script></body></html>
