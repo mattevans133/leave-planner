@@ -178,7 +178,7 @@ async function main() {
     old = next;
   };
   // Sam's sessions still to do, kept in Notion by the TrueCoach skill
-  const sam = of("Programme").filter((r) => r.s("Status") === "To do").map((r) => ({ n: r.t("Name"), d: r.date, l: r.u("Link") })).sort((a, b) => (a.d < b.d ? -1 : 1));
+  const sam = of("Programme").filter((r) => r.s("Status") === "To do").map((r) => ({ n: r.t("Name"), d: r.date, l: r.u("Link"), w: r.t("Main work").slice(0, 80), k: r.t("Needs").slice(0, 80) })).sort((a, b) => (a.d < b.d ? -1 : 1));
   const jobs = [];
   for (const d in h.nut) { const v = h.nut[d], o = nut[d] || {}, pr = {}; for (const g in v) if (v[g] !== o[g]) pr[FOOD[g]] = W.num(v[g]); nut[d] = { ...o, ...v }; if (Object.keys(pr).length) jobs.push([nutRows[d]?.id, nutRows[d] ? pr : { Name: W.title("Apple Health"), Type: W.sel("Nutrition"), Date: W.date(d), ...pr }]); }
   for (const d in h.weights) {
