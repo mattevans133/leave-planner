@@ -510,7 +510,7 @@ function splitPart(text){
   if (out.length) out[out.length - 1].push(...lines.slice(from)); return out;
 }
 function caseOf(ls){
-  const at = ls.findIndex(l => CODED.test(l)), cut = at < 0 ? 0 : at, tidy = a => a.join(" ").replace(CODED, " ").replace(/\s+/g, " ").trim();
+  const at = ls.findIndex(l => CODED.test(l)), cut = at < 0 ? 0 : at, tidy = a => a.join(" ").replace(CODED, " ").replace(/\b[l1I]apa?r[o0]sc[a-z0-9]*/gi, "laparoscopic").replace(/\br[o0]b[o0]t(?:[il1][ceo])?\b/gi, "robotic").replace(/\s+/g, " ").trim();
   const coded = tidy(ls.slice(0, cut + 1)), note = tidy(ls.slice(cut + 1)), a = shorthand(coded), b = note ? shorthand(note) : {}, A = detectApproach(coded), B = note ? detectApproach(note) : "";
   const say = [], c = { proc: null, obs: a.obs || b.obs || null, add: null, base: "", left: a.left.filter(w => w !== "s") };
   const base = a.proc ? baseOf(a.proc) : a.base || (b.proc ? baseOf(b.proc) : b.base) || "", want = B || A;
