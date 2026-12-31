@@ -3,7 +3,7 @@
 <title>Logbook</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'unsafe-inline';connect-src 'self' https://api.notion.com;img-src 'self' data:;base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval';worker-src 'self';style-src 'unsafe-inline';connect-src 'self' https://api.notion.com;img-src 'self' data: blob:;base-uri 'none';form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Logbook">
 <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#15171a" media="(prefers-color-scheme:dark)">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
@@ -74,6 +74,7 @@ textarea{resize:vertical;min-height:72px}
 .up{width:100%;margin-bottom:0}#topSlot:empty,#sideSlot:empty{display:none}
 input[type=password]{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 @media(max-width:899px){.side{display:contents}.wrap>.form{order:0}.waitfirst{order:-1}.wrap{grid-template-columns:minmax(0,1fr)}}
+.shotL{display:block;text-align:center;line-height:24px}.shotL:focus-within{outline:2px solid var(--acc);outline-offset:2px}.shotL input{position:absolute;opacity:0;width:1px;height:1px}#shotC{display:block;margin:0 auto;border-radius:10px;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none}
 .chips.sug .chip[aria-pressed=true]{background:transparent;color:var(--acc);border:1.5px dashed var(--acc)}
 #lcases .m,#lcases .acts,#held .m,#held .acts{grid-column:2}#lcases .n,#held .n{grid-row:auto}.off{display:none!important}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--chip);border-radius:12px}.modes button{font:inherit;font-size:15px;font-weight:600;min-height:40px;border:0;border-radius:9px;background:none;color:var(--ink);cursor:pointer}.modes button[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
@@ -90,10 +91,13 @@ input[type=password]{font:inherit;font-size:16px;width:100%;color:var(--ink);bac
     <div class="modes" id="tabs" role="group" aria-label="How to log"><button type="button" data-mode="case">Case by case</button><button type="button" data-mode="list" id="tabList">List</button></div>
     <div class="form" data-for="list">
     <section class="card hide" id="heldCard"><h2 id="heldT"></h2><ul class="rec" id="held"></ul><div class="note">Complete them in any order. Nothing goes to Notion until you save each case.</div></section>
-    <section class="card" id="listBox"><h2>Scan a theatre list</h2>
-        <p class="hint" style="margin:0 0 8px">Cover names, numbers and dates of birth, and scan only the procedures. The text isn't kept.</p>
-        <details class="hint" style="margin:0 0 10px"><summary>How to scan</summary><b>Whole list:</b> open Camera, point it at the list and tap the text icon. Select from the first case to the last, copy, then paste below. No photo needed.<br><b>One at a time:</b> tap in the box, choose AutoFill &gt; Scan Text, then tap Next case and repeat.</details>
-        <textarea id="ltext" rows="6" aria-label="Scanned theatre list" autocomplete="off" placeholder="Scanned procedures appear here"></textarea>
+    <section class="card" id="listBox"><h2>Add a theatre list</h2>
+        <p class="hint" style="margin:0 0 8px">Cover names, numbers and dates of birth first. Neither the photo nor the text is kept.</p>
+        <div id="shotPick" style="margin-bottom:14px"><label class="btn p shotL">Photograph list<input type="file" id="shotIn" accept="image/*" capture="environment"></label><div class="hint" id="shotState" role="status" style="margin-top:6px"></div><button type="button" class="more hide" id="shotGet">Download it now</button></div>
+        <div id="shotBox" class="hide" style="margin-bottom:14px"><p class="hint" style="margin:0 0 8px">Drag a box around the <b>Anae</b> and <b>Procedure</b> columns only. Everything outside it is ignored.</p><div><canvas id="shotC" aria-label="Your photo. Drag to box the procedures"></canvas></div>
+        <div class="qrow"><button type="button" class="btn p" id="shotRead" disabled>Read list</button><button type="button" class="btn ghost" id="shotTurn">Turn</button><button type="button" class="btn ghost" id="shotNo">Discard</button></div><div class="note" id="shotMsg" role="status"></div></div>
+        <details class="hint" style="margin:0 0 10px"><summary>Or paste the text</summary><b>Whole list:</b> open Camera, point it at the list and tap the text icon. Select from the first case to the last, copy, then paste below. No photo needed.<br><b>One at a time:</b> tap in the box, choose AutoFill &gt; Scan Text, then tap Next case and repeat.</details>
+        <textarea id="ltext" rows="6" aria-label="Scanned theatre list" autocomplete="off" placeholder="Procedures appear here"></textarea>
         <button type="button" class="more" id="lnext">+ Next case</button>
         <div class="qrow"><button type="button" class="btn p" id="lfind">Find cases</button><button type="button" class="btn ghost" id="lcancel">Clear</button></div>
         <div class="note" id="lnote" role="status"></div><ul class="rec" id="lcases"></ul>
@@ -487,7 +491,9 @@ function splitList(text){
   // Scans can run together with no gap: "(S)Hernia" or "cholecystectomyHernia"
   const t = text.replace(/\r/g, "").replace(/(\(\s*[S5$]\s*\))[ \t]*(?=[A-Z][a-z]{3})/g, "$1\n").replace(/([a-z]{4})(?=[A-Z][a-z]{4})/g, "$1\n"), all = [];
   for (const part of t.split(/\n[ \t]*\n/).filter(x => /[a-z]{2}/i.test(x))) { const cs = splitPart(part), first = cs[0]?.[0]; if (all.length && first && !isCap(first) && cs[0].every(l => !CODED.test(l))) { all[all.length - 1].push(...cs.shift()); } all.push(...cs); }
-  return all.map(caseOf);
+  // If an "(S)" was lost, a fresh printed procedure straight after a lower-case note is really the next case
+  const fixed = []; for (const ls of all) { let cur = []; ls.forEach((l, i) => { if (i && !isCap(ls[i - 1]) && !CODED.test(ls[i - 1]) && isCap(l) && knows(l.replace(CODED, " "))) { fixed.push(cur); cur = []; } cur.push(l); }); fixed.push(cur); }
+  return fixed.map(caseOf);
 }
 function splitPart(text){
   let lines = text.split("\n").map(l => l.replace(/^[\s|•*]+|[\s|]+$/g, "").replace(/\s+/g, " ")).filter(l => /[a-z]{2}|\(\s*[S5$]\s*\)/i.test(l) && !/^(?:anae\w*|procedures?|surgeons?|anae\w* procedure.*|theatre|list|order|time)$/i.test(l));
@@ -547,7 +553,7 @@ function drawHeld(){
 function setMode(m){
   if (m === "list" && heldId) { heldId = null; reset(false); }
   mode = m; store.set("mode", m); for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", b.dataset.mode === m); for (const e of document.querySelectorAll("[data-for]")) e.classList.toggle("off", e.dataset.for !== m);
-  drawHeld(); drawShared(); drawBanner(); window.scrollTo({ top: 0 });
+  if (m !== "list" && !reading) dropShot(); drawHeld(); drawShared(); drawBanner(); drawShotState(); window.scrollTo({ top: 0 });
 }
 function drawBanner(){
   const x = heldId && held().find(h => h.id === heldId); $("fromList").classList.toggle("hide", !x); $("quickCard").classList.toggle("hide", !!x); if (!x) return;
@@ -583,6 +589,69 @@ $("lgo").addEventListener("click", () => {
   const add = found.map((c, i) => ({ id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), base: c.base, say: c.say.filter(t => !t.startsWith("Also listed")), d: toDraft(c) }));
   if (!setHeld([...held(), ...add])) return toast("Couldn't hold the list: this device's storage is full. Your text is still here.");
   $("ltext").value = ""; found = null; $("lnote").textContent = ""; drawFound(); window.scrollTo({ top: 0 }); toast(n === 1 ? "Case added. Complete it when you're ready." : n + " cases added. Complete them in any order.");
+});
+
+/* ---------- Photograph a list: read on this device, then thrown away ---------- */
+const OCR = "ocr/v1/", OCRC = "logbook-ocr-1", OCRF = ["tesseract.min.js", "worker.min.js", "tesseract-core-simd-lstm.wasm.js", "eng.traineddata.gz"];
+let shot = null, box = null, grab = null, reading = false;
+// Grey, enlarge, and divide by the local background so shadows and tinted paper even out
+function cleanUp(src, box, k){
+  const w = Math.round(box.w * k), h = Math.round(box.h * k), c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high"; g.drawImage(src, box.x, box.y, box.w, box.h, 0, 0, w, h);
+  const im = g.getImageData(0, 0, w, h), d = im.data, n = w * h, L = new Float32Array(n); for (let i = 0; i < n; i++) L[i] = .3 * d[i * 4] + .59 * d[i * 4 + 1] + .11 * d[i * 4 + 2];
+  const S = new Float64Array((w + 1) * (h + 1)); for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += L[y * w + x]; S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + row; } }
+  const R = Math.max(12, Math.round(w / 28)); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const x0 = Math.max(0, x - R), x1 = Math.min(w, x + R + 1), y0 = Math.max(0, y - R), y1 = Math.min(h, y + R + 1), m = (S[y1 * (w + 1) + x1] - S[y0 * (w + 1) + x1] - S[y1 * (w + 1) + x0] + S[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0)), q = L[y * w + x] / (m + 1), v = Math.max(0, Math.min(255, (q - .55) / .37 * 255)), i = (y * w + x) * 4; d[i] = d[i + 1] = d[i + 2] = v; }
+  g.putImageData(im, 0, 0); return c;
+}
+
+const ocrReady = async () => { try { const c = await caches.open(OCRC); return (await Promise.all(OCRF.map(f => c.match(OCR + f)))).every(Boolean); } catch { return false; } };
+let getting = null;
+const ocrGet = () => getting ||= (async () => {
+  if (await ocrReady()) return; const c = await caches.open(OCRC); let i = 0;
+  for (const f of OCRF) { $("shotState").textContent = `Getting the reader ready (${++i} of ${OCRF.length})…`; if (await c.match(OCR + f)) continue; const r = await fetch(OCR + f, { headers: { "x-fresh": "1" } }); if (!r.ok) throw Error("download"); await c.put(OCR + f, r); }
+})().finally(() => { getting = null; drawShotState(); });
+async function drawShotState(){ const ok = await ocrReady(); $("shotGet").classList.toggle("hide", ok); if (!getting) $("shotState").textContent = ok ? "Read on this device, even offline. The photo isn't kept." : "Needs a one-off 7 MB download first. After that it works offline."; }
+$("shotGet").addEventListener("click", () => ocrGet().catch(() => toast("Couldn't download the reader. Try again on Wi-Fi.")));
+function dropShot(){ if (shot) shot.width = shot.height = 0; shot = box = grab = null; $("shotC").width = $("shotC").height = 0; $("shotBox").classList.add("hide"); $("shotPick").classList.remove("hide"); }
+async function openShot(f){
+  const url = URL.createObjectURL(f), im = new Image();
+  try { im.src = url; await im.decode(); const k = Math.min(1, 3000 / Math.max(im.naturalWidth, im.naturalHeight)); dropShot(); shot = document.createElement("canvas"); shot.width = Math.round(im.naturalWidth * k); shot.height = Math.round(im.naturalHeight * k); shot.getContext("2d").drawImage(im, 0, 0, shot.width, shot.height); }
+  catch { dropShot(); return toast("Couldn't open that photo. Try taking it again."); } finally { URL.revokeObjectURL(url); im.src = ""; }
+  $("shotBox").classList.remove("hide"); $("shotPick").classList.add("hide"); fitShot(); ocrGet().catch(() => {}); $("shotBox").scrollIntoView({ block: "start" });
+}
+function fitShot(){ if (!shot) return; const c = $("shotC"), w = c.parentElement.clientWidth, k = Math.min(w / shot.width, Math.max(320, innerHeight * .62) / shot.height), z = Math.min(2, devicePixelRatio || 1); c.style.width = shot.width * k + "px"; c.width = shot.width * k * z; c.height = shot.height * k * z; drawShot(); }
+function drawShot(){
+  if (!shot) return; const c = $("shotC"), g = c.getContext("2d"), k = c.width / shot.width; g.drawImage(shot, 0, 0, c.width, c.height); $("shotRead").disabled = reading || !box || box.w < 80 || box.h < 40;
+  if (!box) return; const [x, y, w, h] = [box.x, box.y, box.w, box.h].map(v => v * k), u = c.width / c.clientWidth; g.fillStyle = "rgb(0 0 0/.55)"; g.fillRect(0, 0, c.width, y); g.fillRect(0, y + h, c.width, c.height); g.fillRect(0, y, x, h); g.fillRect(x + w, y, c.width, h);
+  g.strokeStyle = "#fff"; g.lineWidth = 2 * u; g.strokeRect(x, y, w, h); g.fillStyle = "#fff"; for (const [a, b] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { g.beginPath(); g.arc(a, b, 7 * u, 0, 7); g.fill(); }
+}
+{ const c = $("shotC"), at = e => { const r = c.getBoundingClientRect(), k = shot.width / r.width; return { x: Math.max(0, Math.min(shot.width, (e.clientX - r.left) * k)), y: Math.max(0, Math.min(shot.height, (e.clientY - r.top) * k)), t: 26 * k }; };
+  c.addEventListener("pointerdown", e => { if (!shot || reading) return; e.preventDefault(); c.setPointerCapture(e.pointerId); const p = at(e); grab = null;
+    if (box) { for (const [fx, fy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (Math.hypot(p.x - box.x - fx * box.w, p.y - box.y - fy * box.h) < p.t) grab = { ax: box.x + (1 - fx) * box.w, ay: box.y + (1 - fy) * box.h }; if (!grab && p.x > box.x && p.x < box.x + box.w && p.y > box.y && p.y < box.y + box.h) grab = { dx: p.x - box.x, dy: p.y - box.y }; }
+    grab ||= { ax: p.x, ay: p.y }; });
+  c.addEventListener("pointermove", e => { if (!grab || !shot) return; const p = at(e); if ("dx" in grab) { box.x = Math.max(0, Math.min(shot.width - box.w, p.x - grab.dx)); box.y = Math.max(0, Math.min(shot.height - box.h, p.y - grab.dy)); } else box = { x: Math.min(p.x, grab.ax), y: Math.min(p.y, grab.ay), w: Math.abs(p.x - grab.ax), h: Math.abs(p.y - grab.ay) }; drawShot(); });
+  for (const t of ["pointerup", "pointercancel"]) c.addEventListener(t, () => { grab = null; }); addEventListener("resize", fitShot); }
+$("shotIn").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) openShot(f); });
+$("shotTurn").addEventListener("click", () => { if (!shot || reading) return; const o = shot, n = document.createElement("canvas"); n.width = o.height; n.height = o.width; const g = n.getContext("2d"); g.translate(n.width, 0); g.rotate(Math.PI / 2); g.drawImage(o, 0, 0); o.width = o.height = 0; shot = n; box = null; fitShot(); });
+$("shotNo").addEventListener("click", () => { if (!reading) dropShot(); });
+// Repairs what a photo does to the "(S)" that ends each printed procedure, and drops lines that are only table rules or handwriting
+function tidyScan(t){
+  return t.split("\n").map(l => l.replace(/[|\[\]{}~_“”"‘’'«»]+/g, " ").replace(/\s+/g, " ").trim()).map(l => /^\W*(?:[®©]|[1(]?\s*[A-Z5$]{1,2}\s*\))\W*$/.test(l) ? "(S)" : l.replace(/[®©]/, "(S)").replace(/\s*[1(]\s*[S5$]\s*\).*$/, " (S)").replace(/^([^()]*[A-Za-z]{2})\s*S?\).*$/, "$1 (S)"))
+    .map(l => l.replace(/^[^A-Za-z0-9(]+|[^A-Za-z0-9)]+$/g, "")).filter(l => l === "(S)" || ANAE.test(l) || /[A-Za-z]{4}|\blap\b/i.test(l) || CODED.test(l)).join("\n");
+}
+const scoreList = t => { const c = splitList(t); return c.reduce((n, x) => n + (x.proc || x.add ? 10 : x.base || x.obs ? 9 : -4), 0) + (t.match(/\([S]\)/g) || []).length; };
+const loadScript = src => new Promise((ok, no) => { if (window.Tesseract) return ok(); const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => { e.remove(); no(Error("script")); }; document.head.append(e); });
+$("shotRead").addEventListener("click", async () => {
+  if (!shot || !box || reading) return; reading = true; drawShot(); const say = t => $("shotMsg").textContent = t; let w = null, clean = null;
+  try {
+    say("Getting the reader ready…"); await ocrGet(); await loadScript(OCR + OCRF[0]);
+    say("Reading the list…"); await new Promise(r => setTimeout(r, 30)); clean = cleanUp(shot, box, Math.min(3, 1600 / box.w));
+    w = await Tesseract.createWorker("eng", 1, { workerPath: OCR + OCRF[1], corePath: OCR + OCRF[2], langPath: OCR.slice(0, -1), workerBlobURL: false, cacheMethod: "none" });
+    let best = "", top = -1e9; for (const psm of ["6", "4"]) { await w.setParameters({ tessedit_pageseg_mode: psm }); const t = tidyScan((await w.recognize(clean)).data.text), n = scoreList(t); if (n > top) { top = n; best = t; } }
+    if (!best.trim()) { say("I couldn't read any text in that box. Try a closer, flatter photo."); return; }
+    dropShot(); say(""); const t = $("ltext"); t.value = (t.value.trim() ? t.value.trimEnd() + "\n\n" : "") + best; $("lfind").click(); $("lnote").scrollIntoView({ block: "center" });
+  } catch (e) { say(e?.message === "download" || navigator.onLine === false ? "The reader hasn't been downloaded yet. Connect to Wi-Fi once, or copy the text with the Camera instead." : "This device couldn't read the photo. Copy the text with the Camera instead."); }
+  finally { try { await w?.terminate(); } catch {} if (clean) clean.width = clean.height = 0; reading = false; drawShot(); }
 });
 
 /* ---------- Notion ---------- */
