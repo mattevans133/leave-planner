@@ -74,6 +74,9 @@ textarea{resize:vertical;min-height:72px}
 .up{width:100%;margin-bottom:0}#topSlot:empty,#sideSlot:empty{display:none}
 input[type=password]{font:inherit;font-size:16px;width:100%;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 @media(max-width:899px){.side{display:contents}.wrap>.form{order:0}.waitfirst{order:-1}.wrap{grid-template-columns:minmax(0,1fr)}}
+.chips.sug .chip[aria-pressed=true]{background:transparent;color:var(--acc);border:1.5px dashed var(--acc)}
+#lcases .m,#lcases .acts,#held .m,#held .acts{grid-column:2}#lcases .n,#held .n{grid-row:auto}.off{display:none!important}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--chip);border-radius:12px}.modes button{font:inherit;font-size:15px;font-weight:600;min-height:40px;border:0;border-radius:9px;background:none;color:var(--ink);cursor:pointer}.modes button[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
 </style></head>
 <body id="lb-app">
 <header class="top">
@@ -84,6 +87,26 @@ input[type=password]{font:inherit;font-size:16px;width:100%;color:var(--ink);bac
   <div class="form">
     <button type="button" class="btn up hide" id="up">A new version is ready. Tap to update</button>
     <div id="topSlot"></div>
+    <div class="modes" id="tabs" role="group" aria-label="How to log"><button type="button" data-mode="case">Case by case</button><button type="button" data-mode="list" id="tabList">List</button></div>
+    <div class="form" data-for="list">
+    <section class="card hide" id="heldCard"><h2 id="heldT"></h2><ul class="rec" id="held"></ul><div class="note">Complete them in any order. Nothing goes to Notion until you save each case.</div></section>
+    <section class="card" id="listBox"><h2>Scan a theatre list</h2>
+        <p class="hint" style="margin:0 0 8px">Cover names, numbers and dates of birth, and scan only the procedures. The text isn't kept.</p>
+        <details class="hint" style="margin:0 0 10px"><summary>How to scan</summary><b>Whole list:</b> open Camera, point it at the list and tap the text icon. Select from the first case to the last, copy, then paste below. No photo needed.<br><b>One at a time:</b> tap in the box, choose AutoFill &gt; Scan Text, then tap Next case and repeat.</details>
+        <textarea id="ltext" rows="6" aria-label="Scanned theatre list" autocomplete="off" placeholder="Scanned procedures appear here"></textarea>
+        <button type="button" class="more" id="lnext">+ Next case</button>
+        <div class="qrow"><button type="button" class="btn p" id="lfind">Find cases</button><button type="button" class="btn ghost" id="lcancel">Clear</button></div>
+        <div class="note" id="lnote" role="status"></div><ul class="rec" id="lcases"></ul>
+        <div id="lset" class="hide" style="margin-top:14px"><div class="row"><div class="lab"><span>Date</span></div><div class="chips sm" data-l="date"></div><input type="date" id="ldate" aria-label="List date" style="margin-top:8px;max-width:220px"></div>
+        <div class="row"><div class="lab"><span>Site</span></div><div class="chips sm" data-l="site"></div></div>
+        <div class="row"><div class="lab"><span>Session</span></div><div class="chips sm" data-l="sess"></div></div>
+        <div class="row"><div class="lab"><span>Urgency</span><span>change any case later</span></div><div class="chips sm" data-l="urg"></div></div>
+        <div class="row"><div class="lab"><span>Role</span></div><div class="chips sm" data-l="role"></div></div></div>
+        <button type="button" class="btn p hide" id="lgo" style="width:100%"></button>
+    </section>
+    </div>
+    <div class="form" data-for="case">
+    <section class="card hide" id="fromList"><div class="lab"><b style="color:var(--ink);font-size:16px">From your list</b><button type="button" class="more" id="backList" style="padding:0">Back to list</button></div><div class="note w" id="fromN" style="margin:0 0 6px"></div><div class="hint" id="fromS"></div></section>
     <section class="card" id="quickCard">
       <div class="lab"><span>Quick entry</span></div>
       <textarea id="quick" aria-label="Quick entry" rows="2" placeholder="e.g. cat 2 CS, spinal, ASA 2, BMI 34, OOH, supervising"></textarea>
@@ -135,8 +158,9 @@ input[type=password]{font:inherit;font-size:16px;width:100%;color:var(--ink);bac
         <div class="note w hide" id="guard"></div></div>
     </section>
   </div>
+  </div>
   <aside class="side">
-    <div class="save card" id="saveBar">
+    <div class="save card" id="saveBar" data-for="case">
       <div class="sum"><b id="sumT">New case</b><span id="sumS" class="hint"></span></div>
       <button type="button" class="btn p" id="saveBtn" disabled>Save case</button>
       <div class="qrow" style="margin-top:0"><button type="button" class="btn ghost" id="again" disabled>Same again</button><button type="button" class="btn ghost" id="clear">Clear</button></div>
@@ -190,7 +214,7 @@ const localISO = (d = new Date()) => { const z = n => String(n).padStart(2,"0");
 const store = { get(k, d){ try { const v = localStorage.getItem("lb."+k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v){ try { localStorage.setItem("lb."+k, JSON.stringify(v)); return true; } catch { return false; } }, del(k){ try { localStorage.removeItem("lb."+k); } catch {} } };
 
 const blank = () => ({ date: localISO(), proc:null, obs:null, spec:null, urg:null, site:"RSFT", sess:"In hours", age:null, asa:null, bmi:null, tech:[], air:null, diff:false, ext:[], role:"Solo", inc:"None", inct:[], learn:"" });
-let key = store.get("key", ""), keyErr = "", editing = null, sending = null, lastErr = "";
+let key = store.get("key", ""), keyErr = "", editing = null, heldId = null, sending = null, lastErr = "";
 const queue = () => store.get("queue", []), saveQueue = q => store.set("queue", q);
 const patchItem = (id, p) => { const q = queue(), i = q.find(x => x.id === id); if (!i) return false; Object.assign(i, p); return saveQueue(q); };
 let s = (() => {
@@ -198,10 +222,13 @@ let s = (() => {
   const q = queue(); if (ok && d._e && q.some(x => x.id === d._e)) editing = d._e;
   if (q.some(x => x.edit && x.id !== editing)) saveQueue(q.map(x => x.id === editing ? x : { ...x, edit: false }));
   // A correction whose original has already gone must not come back as a second case
-  if (!ok || (d._e && !editing)) return blank();
-  const o = { ...blank(), ...d }; delete o._t; delete o._e; return o;
+  const h = d?._h && store.get("held", []).find(x => x.id === d._h); if (h) { heldId = h.id; return { ...blank(), ...h.d }; }
+  if (!ok || d._h || (d._e && !editing)) return blank();
+  const o = { ...blank(), ...d }; delete o._t; delete o._e; delete o._h; return o;
 })();
 let last = store.get("last", null), showAllProc = false, showAllSpec = false, pendingAdd = null, dayShown = localISO();
+let mode = store.get("mode", "case"), found = null;
+const shared = { date: localISO(), site:"RSFT", sess:"In hours", role:"Solo", urg:"Elective" };
 
 function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 3600); }
 function chipHTML(f, v){ const on = MULTI.has(f) ? s[f].includes(v) : s[f] === v; return `<button type="button" class="chip" data-f="${f}" data-v="${esc(v)}" aria-pressed="${on}">${esc(SHORT[v] || v)}</button>`; }
@@ -289,7 +316,7 @@ function render(){
     const f = box.dataset.f; let list = O[f];
     if (f === "spec" && !showAllSpec && s.spec) list = [s.spec];
     if (f === "site") list = list.filter(v => !(HIDE.site || []).includes(v) || s.site === v);
-    box.innerHTML = list.map(v => chipHTML(f, v)).join("");
+    box.innerHTML = list.map(v => chipHTML(f, v)).join(""); box.classList.toggle("sug", !!s.sug?.includes(f));
   }
   $("smore").textContent = showAllSpec || !s.spec ? "" : "Change";
   renderProc();
@@ -300,7 +327,10 @@ function render(){
   $("inctRow").classList.toggle("hide", s.inc === "None");
   summary();
 }
-function saveDraft(){ store.set("draft", { ...s, _t: Date.now(), ...(editing ? { _e: editing } : {}) }); }
+function saveDraft(){
+  store.set("draft", { ...s, _t: Date.now(), ...(editing ? { _e: editing } : {}), ...(heldId ? { _h: heldId } : {}) });
+  if (heldId) store.set("held", store.get("held", []).map(h => h.id === heldId ? { ...h, d: s } : h));
+}
 const headOf = x => (x.obs && x.obs !== "Other obstetric" ? x.obs : x.proc) || x.obs;
 function summary(){
   const head = headOf(s);
@@ -309,7 +339,7 @@ function summary(){
   const g = guard(s.learn);
   $("guard").textContent = g ? "Remove before saving: " + g : ""; $("guard").classList.toggle("hide", !g);
   $("saveBtn").disabled = !head || !!g; $("saveBtn").textContent = editing ? "Save changes" : "Save case";
-  $("again").disabled = !last || !!editing; $("clear").textContent = editing ? "Cancel" : "Clear";
+  $("again").disabled = !last || !!editing; $("again").classList.toggle("hide", !!heldId); $("clear").textContent = editing ? "Cancel" : heldId ? "Back to list" : "Clear";
   saveDraft();
 }
 function guard(t){
@@ -325,6 +355,7 @@ function guard(t){
   return hits.join(", ");
 }
 function setVal(f, v){
+  if (s.sug) s.sug = s.sug.filter(x => x !== f && !(f === "proc" && x === "spec"));
   if (MULTI.has(f)) { s[f] = s[f].includes(v) ? s[f].filter(x => x !== v) : [...s[f], v]; }
   else s[f] = s[f] === v && !["site","sess","role","inc"].includes(f) ? null : v;
   if (f === "proc" && s.proc){ const sp = specFor(s.proc) || store.get("spec", {})[s.proc]; if (sp) { s.spec = sp; showAllSpec = false; } else showAllSpec = true; if (sp !== "Obstetrics") s.obs = null; }
@@ -352,7 +383,7 @@ $("smore").addEventListener("click", () => { showAllSpec = true; render(); });
 $("diff").addEventListener("change", e => { s.diff = e.target.checked; summary(); });
 $("learn").addEventListener("input", e => { s.learn = e.target.value; summary(); });
 function reset(keepSticky = true){ const keep = {}; if (keepSticky) STICKY.forEach(k => keep[k] = s[k]); s = {...blank(), ...keep}; showAllSpec = false; pendingAdd = null; $("quick").value = ""; $("psearch").value = ""; $("qnote").textContent = ""; $("pnote").textContent = ""; render(); }
-$("clear").addEventListener("click", () => { if (editing) { patchItem(editing, { edit: false }); editing = null; reset(false); drawQueue(); flush(); } else reset(); });
+$("clear").addEventListener("click", () => { if (heldId) return setMode("list"); if (editing) { patchItem(editing, { edit: false }); editing = null; reset(false); drawQueue(); flush(); } else reset(); });
 $("again").addEventListener("click", () => { if (!last) return; s = {...blank(), ...JSON.parse(JSON.stringify(last)), date: s.date, learn: ""}; render(); toast("Copied the last case. Change what's different."); });
 
 // New names follow the list's style: "robotic splenectomy" becomes "Splenectomy (robotic)"
@@ -412,7 +443,7 @@ function shorthand(text){
     let base = exact ? null : bases.find(b => (" " + probe + " ").includes(" " + norm(b) + " "));
     let used = exact ? norm(exact) : base ? norm(base) : "";
     if (!exact && !base) { const k = Object.keys(ALIAS).sort((a, b) => b.length - a.length).find(k => O.proc.some(p => baseOf(p) === baseOf(ALIAS[k])) && new RegExp("\\b" + k + "\\b").test(probe)); if (k) { base = baseOf(ALIAS[k]); used = k; } }
-    if (!exact && !base && probe) { const near = similar(probe); if (near.length) { base = baseOf(near[0]); used = probe; } }
+    if (!exact && !base && probe) { const near = similar(probe); if (near.length) { base = baseOf(near[0]); const bw = norm(base).split(" "); used = probe.split(" ").filter(w => w.length > 2 && bw.some(b => wordSim(w, b) >= .72)).join(" ") || probe; } }
     if (exact) out.proc = exact;
     else if (base) { const v = O.proc.filter(p => baseOf(p) === base), pick = v.length === 1 ? v[0] : want ? v.find(p => sameApproach(want, approachOf(p))) : null; if (pick) out.proc = pick; else { out.base = base; out.none = want; } }
     for (const w of used.split(" ")) if (w) t = t.replace(new RegExp(" " + w + "(?= )"), " ");
@@ -437,6 +468,122 @@ function fill(){
 }
 $("fill").addEventListener("click", fill);
 $("quick").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); fill(); } });
+
+/* ---------- Scan a list: one theatre list in, one case at a time out ---------- */
+// What you usually do for each procedure, from your own recent cases (newest first)
+function habitsFrom(pages){
+  const h = {}; for (const p of pages) { const v = p.properties, k = v[LIVE.proc]?.select?.name; if (k) (h[k] ||= []).length < 10 && h[k].push({ spec: v[LIVE.spec]?.select?.name || null, tech: (v[LIVE.tech]?.multi_select || []).map(o => o.name), air: v[LIVE.air]?.select?.name || null }); }
+  return h;
+}
+function learnHabit(c){ if (!c.proc) return; const h = store.get("habits", {}); h[c.proc] = [{ spec: c.spec, tech: c.tech, air: c.air }, ...(h[c.proc] || [])].slice(0, 10); store.set("habits", h); }
+function usual(proc){
+  const l = store.get("habits", {})[proc] || [], top = f => { const n = new Map(); for (const x of l) { const k = JSON.stringify(x[f]); if (k !== "null" && k !== "[]") n.set(k, (n.get(k) || 0) + 1); } const b = [...n.entries()].sort((a, b) => b[1] - a[1])[0]; return b ? JSON.parse(b[0]) : null; };
+  return { spec: top("spec"), tech: top("tech"), air: top("air") };
+}
+const ANAE = /^(?:(?:GA|RG|RA|LA|SA|SED|SEDATION|REGIONAL|SPINAL|LOCAL|GENERAL)(?:\s*[\/+&,]\s*(?:GA|RG|RA|LA|SA|SED|SEDATION|REGIONAL|SPINAL|LOCAL|GENERAL))*)(?=\s|$)[\s:|-]*/;
+const CODED = /\(\s*[S5$]\s*\)/i;                                       // "(S)" closes each printed procedure on his lists; 5 and $ are how a camera may read it
+const isCap = l => /^[^a-z]*[A-Z]/.test(l), knows = t => { const r = shorthand(t); return !!(r.proc || r.base || r.obs); };
+function splitList(text){
+  // Scans can run together with no gap: "(S)Hernia" or "cholecystectomyHernia"
+  const t = text.replace(/\r/g, "").replace(/(\(\s*[S5$]\s*\))[ \t]*(?=[A-Z][a-z]{3})/g, "$1\n").replace(/([a-z]{4})(?=[A-Z][a-z]{4})/g, "$1\n"), all = [];
+  for (const part of t.split(/\n[ \t]*\n/).filter(x => /[a-z]{2}/i.test(x))) { const cs = splitPart(part), first = cs[0]?.[0]; if (all.length && first && !isCap(first) && cs[0].every(l => !CODED.test(l))) { all[all.length - 1].push(...cs.shift()); } all.push(...cs); }
+  return all.map(caseOf);
+}
+function splitPart(text){
+  let lines = text.split("\n").map(l => l.replace(/^[\s|•*]+|[\s|]+$/g, "").replace(/\s+/g, " ")).filter(l => /[a-z]{2}|\(\s*[S5$]\s*\)/i.test(l) && !/^(?:anae\w*|procedures?|surgeons?|anae\w* procedure.*|theatre|list|order|time)$/i.test(l));
+  const marks = lines.map(l => ANAE.test(l)), n = lines.filter(l => CODED.test(l)).length, bare = lines.filter((l, i) => marks[i] && !l.replace(ANAE, "")).length;
+  const strip = l => l.replace(ANAE, "").trim(), out = [];
+  // The anaesthetic column was scanned row by row, so each one starts a case. If it came out as a block of its own, it says nothing about where cases begin.
+  const inline = marks.filter(Boolean).length > 0 && marks[0] && lines.some((l, i) => i && marks[i] && !marks[i - 1]) || marks.filter(Boolean).length === 1 && marks[0] && n <= 1;
+  if (inline && !(n && marks.filter(Boolean).length < n)) { let cur = null; lines.forEach((l, i) => { if (marks[i]) out.push(cur = []); const t = strip(l); if (t) cur.push(t); }); return out.filter(c => c.length); }
+  lines = lines.map(strip).filter(Boolean);
+  if (!n) { for (const l of lines) { if (!out.length || isCap(l) && knows(l) || /^\d+[.)]\s/.test(l)) out.push([l.replace(/^\d+[.)]\s*/, "")]); else out[out.length - 1].push(l); } return out; }
+  // Otherwise work back from each "(S)" to where its printed procedure starts; anything before that is the surgeon's note on the case above
+  let from = 0;
+  lines.forEach((l, i) => {
+    if (!CODED.test(l)) return; let start = -1;
+    if (!out.length) start = from; else for (let j = i; j >= from; j--) if (isCap(lines[j]) && lines[j].replace(CODED, "").trim() && knows(lines.slice(j, i + 1).join(" ").replace(CODED, " "))) { start = j; break; }
+    if (start < 0) { start = from; while (start < i && !isCap(lines[start])) start++; }
+    if (out.length) out[out.length - 1].push(...lines.slice(from, start));
+    out.push(lines.slice(start, i + 1)); from = i + 1;
+  });
+  if (out.length) out[out.length - 1].push(...lines.slice(from)); return out;
+}
+function caseOf(ls){
+  const at = ls.findIndex(l => CODED.test(l)), cut = at < 0 ? 0 : at, tidy = a => a.join(" ").replace(CODED, " ").replace(/\b[l1I]apa?r[o0]sc[a-z0-9]*/gi, "laparoscopic").replace(/\br[o0]b[o0]t(?:[il1][ceo])?\b/gi, "robotic").replace(/\s+/g, " ").trim();
+  const coded = tidy(ls.slice(0, cut + 1)), note = tidy(ls.slice(cut + 1)), a = shorthand(coded), b = note ? shorthand(note) : {}, A = detectApproach(coded), B = note ? detectApproach(note) : "";
+  const say = [], c = { proc: null, obs: a.obs || b.obs || null, add: null, base: "", left: a.left.filter(w => w !== "s") };
+  const base = a.proc ? baseOf(a.proc) : a.base || (b.proc ? baseOf(b.proc) : b.base) || "", want = B || A;
+  if (c.obs && OBS_SET[c.obs]) c.proc = OBS_SET[c.obs][0];
+  else if (base) {
+    const v = O.proc.filter(p => baseOf(p) === base), hit = want ? v.find(p => sameApproach(want, approachOf(p))) : null;
+    if (hit) c.proc = hit; else if (v.length === 1 && !approachOf(v[0])) c.proc = v[0]; else if (want) c.add = base + " (" + want + ")"; else c.base = base;
+    if (A && B && !sameApproach(A, B) && !sameApproach(B, A)) say.push(`Printed as ${A}, but the note underneath says ${B}. I've used ${B}.`);
+    if (c.base) say.push("The list doesn't say the approach.");
+    if (c.add) say.push(`“${c.add}” is new to your list and will be added when you save.`);
+  } else say.push("I couldn't match this one. Pick the procedure yourself.");
+  const extra = c.left.filter(w => !/^(robot\w*|lap\w*|open)$/.test(w)); if (base && extra.length) say.push("Also listed: " + extra.join(" ") + ".");
+  c.age = a.age || b.age || null; c.urg = a.urg || b.urg || null; c.coded = coded; c.note = note; c.say = say; return c;
+}
+function toDraft(c){
+  const p = c.proc || c.add, u = p ? usual(p) : {}, d = { ...blank(), date: shared.date, site: shared.site, sess: shared.sess, role: shared.role, proc: p, obs: c.obs, age: c.age, urg: c.urg || (c.obs && OBS_SET[c.obs]?.[1]) || shared.urg, sug: [] };
+  d.spec = c.obs ? "Obstetrics" : u.spec || (p && (specFor(p) || store.get("spec", {})[p])) || (c.base && SPEC_OF[c.base]) || null;
+  if (u.spec) d.sug.push("spec"); if (u.tech) { d.tech = u.tech; d.sug.push("tech"); } if (u.air) { d.air = u.air; d.sug.push("air"); }
+  return d;
+}
+function drawShared(){ for (const box of document.querySelectorAll("[data-l]")) { const f = box.dataset.l; box.innerHTML = f === "date" ? [["Today", 0], ["Yesterday", 1]].map(([l, n]) => { const d = new Date(); d.setDate(d.getDate() - n); const v = localISO(d); return `<button type="button" class="chip" data-lf="date" data-v="${v}" aria-pressed="${shared.date === v}">${l}</button>`; }).join("") : O[f].filter(v => !(HIDE[f] || []).includes(v)).map(v => `<button type="button" class="chip" data-lf="${f}" data-v="${esc(v)}" aria-pressed="${shared[f] === v}">${esc(SHORT[v] || v)}</button>`).join(""); } $("ldate").value = shared.date; }
+function drawFound(){
+  $("lgo").classList.toggle("hide", !found?.length); $("lfind").classList.toggle("p", !found?.length); $("lset").classList.toggle("hide", !found?.length); if (!found) { $("lcases").innerHTML = ""; return; }
+  $("lcases").innerHTML = found.map((c, i) => `<li><span class="n">${i + 1}</span><span><b>${esc(c.obs || c.proc || c.add || c.base || "Not matched")}</b></span><span class="m">${esc([c.coded, c.note].filter(Boolean).join(" · "))}</span>${c.say.map(t => `<span class="m w">${esc(t)}</span>`).join("")}<span class="acts"><button type="button" class="more" data-drop="${i}">Remove</button></span></li>`).join("");
+  $("lgo").textContent = found.length === 1 ? "Add this case to the list" : `Add these ${found.length} cases to the list`;
+}
+/* The holding area. Each case keeps itself up to date here until it's saved, so nothing is lost if the app closes. */
+const held = () => store.get("held", []), setHeld = h => { const ok = store.set("held", h); drawHeld(); return ok; };
+let sureHeld = "";
+function drawHeld(){
+  const h = held(), n = h.length; $("tabList").textContent = n ? `List (${n})` : "List"; $("heldCard").classList.toggle("hide", !n); $("heldT").textContent = n === 1 ? "1 case to complete" : n + " cases to complete";
+  $("held").innerHTML = h.map(x => { const d = x.d; return `<li><span class="n">${esc(dayText(d.date))}</span><span><b>${esc(headOf(d) || x.base || "Procedure to choose")}</b></span><span class="m">${esc([SHORT[d.role] || d.role, d.site, d.asa ? "ASA " + d.asa : "", d.learn.trim() ? "note added" : ""].filter(Boolean).join(" · "))}</span>${(x.say || []).map(t => `<span class="m w">${esc(t)}</span>`).join("")}<span class="acts"><button type="button" class="more" data-open="${x.id}">Complete</button><button type="button" class="more" data-gone="${x.id}">${sureHeld === x.id ? "Tap again to remove" : "Remove"}</button></span></li>`; }).join("");
+}
+function setMode(m){
+  if (m === "list" && heldId) { heldId = null; reset(false); }
+  mode = m; store.set("mode", m); for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", b.dataset.mode === m); for (const e of document.querySelectorAll("[data-for]")) e.classList.toggle("off", e.dataset.for !== m);
+  drawHeld(); drawShared(); drawBanner(); window.scrollTo({ top: 0 });
+}
+function drawBanner(){
+  const x = heldId && held().find(h => h.id === heldId); $("fromList").classList.toggle("hide", !x); $("quickCard").classList.toggle("hide", !!x); if (!x) return;
+  $("fromN").textContent = (x.say || []).join(" "); $("fromN").classList.toggle("hide", !x.say?.length);
+  $("fromS").textContent = s.sug?.length ? "Dashed choices are your usual for this operation, not what's on the list. Check them, then add ASA, age and anything else." : "Check the details, then add ASA, age and anything else.";
+}
+$("tabs").addEventListener("click", e => { const m = e.target.dataset.mode; if (m && m !== mode) setMode(m); else if (m === "case" && heldId) return; });
+$("backList").addEventListener("click", () => setMode("list"));
+$("held").addEventListener("click", e => {
+  const o = e.target.dataset.open, g = e.target.dataset.gone;
+  if (o) {
+    if (editing || s.proc || s.obs || s.learn) { setMode("case"); return toast("Save or clear the case on screen first."); }
+    const x = held().find(h => h.id === o); if (!x) return drawHeld();
+    heldId = o; s = { ...blank(), ...JSON.parse(JSON.stringify(x.d)) }; showAllSpec = !s.spec; pendingAdd = null; if (s.proc && !O.proc.includes(s.proc)) O.proc = [...O.proc.filter(p => p !== "Other"), s.proc, "Other"];
+    $("psearch").value = s.proc ? "" : x.base || ""; render(); setMode("case");
+  }
+  if (g) { if (sureHeld !== g) { sureHeld = g; drawHeld(); setTimeout(() => { if (sureHeld === g) { sureHeld = ""; drawHeld(); } }, 5000); } else { sureHeld = ""; setHeld(held().filter(h => h.id !== g)); } }
+});
+$("lnext").addEventListener("click", () => { const t = $("ltext"); if (t.value.trim()) t.value = t.value.trimEnd() + "\n\n"; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.scrollTop = t.scrollHeight; found = null; drawFound(); });
+$("lcancel").addEventListener("click", () => { $("ltext").value = ""; found = null; $("lnote").textContent = ""; drawFound(); });
+$("ltext").addEventListener("input", () => { if (found) { found = null; drawFound(); } });
+$("ldate").addEventListener("change", e => { shared.date = e.target.value || localISO(); drawShared(); });
+$("listBox").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.lf) { shared[b.dataset.lf] = b.dataset.v; drawShared(); } if (b.dataset.drop) { found.splice(+b.dataset.drop, 1); drawFound(); if (!found.length) $("lnote").textContent = "No cases left. Scan again."; } });
+$("lfind").addEventListener("click", () => {
+  const t = $("ltext").value, g = guard(t), num = /\b\d{6,}\b/.test(t) ? "a long number" : ""; found = null; $("lnote").className = "note w";
+  if (!t.trim()) $("lnote").textContent = "Scan or paste the procedures first."; else if (g || num) $("lnote").textContent = "Patient details may have been scanned: " + (g || num) + ". Delete them from the box, then try again.";
+  else { found = splitList(t); $("lnote").className = "note"; $("lnote").textContent = found.length ? "Check these against the list. If two have run together, edit the text and find them again." : "I couldn't find any procedures in that."; }
+  drawFound();
+});
+$("lgo").addEventListener("click", () => {
+  if (!found?.length) return; const n = found.length;
+  // Only fixed wording and names from your own procedure list are kept, never the scanned text
+  const add = found.map((c, i) => ({ id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), base: c.base, say: c.say.filter(t => !t.startsWith("Also listed")), d: toDraft(c) }));
+  if (!setHeld([...held(), ...add])) return toast("Couldn't hold the list: this device's storage is full. Your text is still here.");
+  $("ltext").value = ""; found = null; $("lnote").textContent = ""; drawFound(); window.scrollTo({ top: 0 }); toast(n === 1 ? "Case added. Complete it when you're ready." : n + " cases added. Complete them in any order.");
+});
 
 /* ---------- Notion ---------- */
 const chunks = t => t.match(/[\s\S]{1,1900}/g) || [];
@@ -509,7 +656,7 @@ async function flush(){
 }
 function save(){
   if ($("saveBtn").disabled || !headOf(s) || guard(s.learn)) return;
-  const c = JSON.parse(JSON.stringify(s)); if (c.inc === "None") c.inct = [];
+  const c = JSON.parse(JSON.stringify(s)); delete c.sug; if (c.inc === "None") c.inct = [];
   const q = queue(), old = editing && q.find(x => x.id === editing);
   if (old) Object.assign(old, { c, edit: false, hold: "", tried: 0 });
   else q.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at: Date.now(), tried: 0, c });
@@ -517,7 +664,7 @@ function save(){
   const use = store.get("use", {}); if (c.proc && !old) use[c.proc] = (use[c.proc] || 0) + 1; store.set("use", use);
   if (c.proc && c.spec && !specFor(c.proc)) { const sm = store.get("spec", {}); sm[c.proc] = c.spec; store.set("spec", sm); }
   last = JSON.parse(JSON.stringify(c)); delete last.learn; delete last.date; store.set("last", last);
-  const wasEdit = !!editing; editing = null; reset(!wasEdit); drawQueue(); window.scrollTo({ top: 0 });
+  const wasEdit = !!editing; editing = null; learnHabit(c); if (heldId) { setHeld(held().filter(h => h.id !== heldId)); heldId = null; reset(false); setMode("list"); } else reset(!wasEdit); drawQueue(); window.scrollTo({ top: 0 });
   toast(!key || keyErr ? "Saved on this device. Connect Notion to send it." : navigator.onLine === false ? "Saved on this device. It sends when you're back online." : "Saved. Sending to Notion.");
   navigator.storage?.persist?.().catch(() => {});
   flush();
@@ -547,6 +694,7 @@ $("waiting").addEventListener("click", e => {
   if (ed) {
     if (editing) return toast("Finish or cancel the edit you're on first.");
     const x = queue().find(i => i.id === ed); if (!x || x.id === sending || (x.tried && !x.hold)) return drawQueue();
+    setMode("case");
     if (s.proc || s.obs || s.learn) return toast("Save or clear the case on screen first.");
     patchItem(ed, { edit: true }); editing = ed; s = { ...blank(), ...x.c }; render(); drawQueue(); window.scrollTo({ top: 0 });
   }
@@ -564,7 +712,7 @@ function drawRecent(){
 function useOptions(o){
   if (!o) return;
   for (const k of Object.keys(LIVE)) if (Array.isArray(o[k]) && o[k].length) O[k] = o[k].filter(n => !(HIDE[k] || []).includes(n));
-  const extra = [...queue().map(x => x.c.proc), s.proc].filter(p => p && !O.proc.includes(p));
+  const extra = [...queue().map(x => x.c.proc), ...store.get("held", []).map(x => x.d.proc), s.proc].filter(p => p && !O.proc.includes(p));
   O.proc = [...new Set([...O.proc.filter(p => p !== "Other"), ...extra, "Other"])];
 }
 async function readOptions(){
@@ -577,8 +725,8 @@ async function refresh(){
   if (!key || keyErr || navigator.onLine === false) return;
   try {
     await readOptions();
-    const r = await api("POST", `/databases/${APP_DB}/query`, { page_size: 6, sorts: [{ timestamp: "created_time", direction: "descending" }] });
-    store.set("recent", r.results.map(rowOf)); store.set("recentAt", Date.now()); render();
+    const r = await api("POST", `/databases/${APP_DB}/query`, { page_size: 100, sorts: [{ timestamp: "created_time", direction: "descending" }] });
+    store.set("recent", r.results.slice(0, 6).map(rowOf)); store.set("habits", habitsFrom(r.results)); store.set("recentAt", Date.now()); render();
   } catch (e) { if (e.status === 401) keyErr = "Notion didn't accept the key. Paste a new one below."; else if (e.status === 404) keyErr = "The key can't see your logbook. In Notion, give the connection access to the Anaesthetic Logbook."; }
   drawRecent(); drawQueue(); drawKey();
 }
@@ -601,7 +749,7 @@ $("keyOff").addEventListener("click", () => { key = ""; keyErr = ""; store.del("
 
 /* ---------- Start, wake and update ---------- */
 function wake(){
-  if (dayShown !== localISO()) { if (!s.proc && !s.obs && !editing && s.date === dayShown) s.date = localISO(); dayShown = localISO(); render(); }
+  if (dayShown !== localISO()) { if (shared.date === dayShown && !found) { shared.date = localISO(); drawShared(); } if (!s.proc && !s.obs && !editing && !heldId && s.date === dayShown) s.date = localISO(); dayShown = localISO(); render(); }
   if (key && keyErr) { keyErr = ""; drawKey(); }                 // the permission may have been fixed in Notion meanwhile
   flush().then(refresh); update();
 }
@@ -619,7 +767,7 @@ async function update(){
     $("up").classList.remove("hide"); $("up").onclick = () => location.reload();   // the draft is kept, so reloading loses nothing
   } catch {}
 }
-useOptions(store.get("opts", null)); render(); drawKey(); drawRecent(); drawQueue(); flush().then(refresh);
+useOptions(store.get("opts", null)); render(); setMode(heldId ? "case" : mode === "list" ? "list" : "case"); drawKey(); drawRecent(); drawQueue(); flush().then(refresh);
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").then(() => update()).catch(() => {});
 }
 </script></body></html>
