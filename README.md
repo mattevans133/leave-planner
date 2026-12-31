@@ -35,3 +35,5 @@ It needs its own Notion connection with read, insert and update content, given a
 The **Evidence** tab in the same app saves other appraisal evidence (feedback, compliments, quality improvement) to a separate Appraisal evidence database, with the same key and offline queue. Files need a tick to confirm no patient can be identified. Incident and complaint entries take a reference number and reflection only, never a file.
 
 The Logbook's **List** tab takes text scanned from a printed theatre list, splits it into cases and holds them on the device until each is completed and saved. Matching uses fixed rules on the device. The scanned text is never stored or sent, and text that looks like patient details is refused.
+
+**Photograph list** reads a boxed part of a photo on the device with [Tesseract](https://github.com/naptha/tesseract.js) (Apache 2.0), stored in `logbook/ocr/v1/` and downloaded once. The photo is never stored or sent, and is discarded after reading. To change the reader, use a new version folder, because the old address is saved permanently on each device.
